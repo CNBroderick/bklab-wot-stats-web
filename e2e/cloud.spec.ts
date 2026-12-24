@@ -203,3 +203,20 @@ test('未登录页脚展示全站汇总，支持失败重试、窄屏与跨日',
   await expect(stats.locator('b')).toHaveText(['12', '3,456', '—'])
   await expect(stats).toContainText('今日数据待归档')
 })
+
+test('偶游 WBP 顶栏与安装窗口指向同一版本，离线版不展示', async ({ page }) => {
+  const release = JSON.parse(readFileSync('src/data/plugin-release.json', 'utf8'))
+  const url =
+    'https://wot-cdn.ly.run/plugin/releases/bklab.wot.stats_' +
+    release.version +
+    '_' +
+    release.wotVersion +
+    '.wbp'
+  await page.goto('/')
+  await expect(page.locator('.plugin-links').getByText('下载 WBP')).toHaveAttribute('href', url)
+  await page.getByText('安装插件', { exact: true }).click()
+  await expect(page.getByRole('dialog').getByText(/下载 WBP/)).toHaveAttribute('href', url)
+  await page.goto('/offline.html')
+  await expect(page.getByText('本地战绩导入')).toBeVisible()
+  await expect(page.getByText(/下载 WBP/)).toHaveCount(0)
+})

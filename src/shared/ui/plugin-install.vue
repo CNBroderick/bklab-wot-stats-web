@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { Download, FolderOpen, X } from 'lucide-vue-next'
 import release from '../../data/plugin-release.json'
 
-const { wotVersion: client, fileName: file_name, downloadUrl: url, sha256, size, version } = release
+const { wotVersion: client, fileName: file_name, downloadUrl: url, sha256, size, version, wbp } = release
 const modal = ref<HTMLDialogElement>()
 const busy = ref(false)
 const message = ref('')
@@ -90,6 +90,7 @@ async function install() {
 <template>
   <div class="plugin-links">
     <a :href="url" :download="file_name"><download />下载插件</a>
+    <a :href="wbp.downloadUrl" :download="wbp.fileName" title="偶游坦克世界盒子增强包">下载 WBP</a>
     <button @click="modal?.showModal()">安装插件</button>
   </div>
   <dialog ref="modal" aria-labelledby="plugin-heading" @cancel="busy && $event.preventDefault()">
@@ -114,6 +115,13 @@ async function install() {
     <p v-if="!picker.showDirectoryPicker">当前浏览器请手动安装，或使用桌面版 Chrome、Edge 选择目录安装。</p>
     <strong role="status">{{ message }}</strong>
     <p>手动安装时，将下载的文件放入上述目录，无需解压。请只保留一个版本的履迹插件。</p>
+    <div class="box-install">
+      <b>偶游坦克世界盒子</b>
+      <p>使用盒子时，下载后双击 WBP，在「工具 → 增强包管理」查看。无需解压，也无需重复安装 WOTMOD。</p>
+      <a class="secondary" :href="wbp.downloadUrl" :download="wbp.fileName"
+        ><download />下载 WBP · {{ Math.ceil(wbp.size / 1024) }} KB</a
+      >
+    </div>
     <p>重新启动游戏，在大厅通知中心打开「插件设置」。默认仅导出到本机，云端同步需手动开启。</p>
   </dialog>
 </template>
@@ -131,6 +139,14 @@ a {
   font-size: 13px;
   margin-left: auto;
   white-space: nowrap;
+}
+.box-install {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 16px;
+}
+.box-install a {
+  width: fit-content;
 }
 .plugin-links a {
   gap: 4px;
