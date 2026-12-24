@@ -1,0 +1,174 @@
+import { test, expect } from '@playwright/test'
+import { createRequire } from 'node:module'
+import { existsSync, readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
+import { randomBytes } from 'node:crypto'
+
+test('网站下载单文件，离线分析车辆收益并下钻', async ({ page }, meta) => {
+  await page.goto('/')
+  const event = page.waitForEvent('download')
+  await page.getByText('下载离线版').click()
+  const file = await event
+  expect(readFileSync(await file.path()).equals(readFileSync('dist/offline.html'))).toBeTruthy()
+  await page.goto('/offline.html')
+  await expect(page.getByText('邮箱登录')).toHaveCount(0)
+  await page.getByText('体验示例战绩').click()
+  await page.getByText('银币分析', { exact: true }).click()
+  await expect(page.getByText('每日收支趋势')).toBeVisible()
+  await expect(page.locator('.income-row')).toHaveCount(5)
+  await page.getByLabel('收益指标').selectOption({ label: '每点标伤净收益' })
+  const values = (await page.locator('.income-row strong').allTextContents()).map((s) =>
+    Number(s.replaceAll(',', '')),
+  )
+  expect(values).toEqual([...values].sort((a, b) => b - a))
+  await page.getByLabel('最低有效场次').selectOption('50')
+  await expect(page.locator('.income-row')).toHaveCount(0)
+  await page.getByLabel('最低有效场次').selectOption('5')
+  await page.setViewportSize({ width: 390, height: 900 })
+  await expect(page.locator('.income-row')).toHaveCount(5)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.screenshot({ path: meta.outputPath('income.png'), fullPage: true })
+  await page.locator('.income-row').first().click()
+  await expect(page).toHaveURL(/records.*vehicle=/)
+})
+test('联调内存 API 的一次性票据、签名、归档缓存、刷新和退出', async ({ page }) => {
+  test.skip(!existsSync('../bklab-wot-stats-backend/services/api/app.js'), '单独 Web 仓库无私有后端')
+  const local = createRequire(new URL('../../bklab-wot-stats-backend/package.json', import.meta.url))
+  const { MemoryStorage } = local('./shared/memory-storage')
+  const { loadConfig } = local('./shared/config')
+  const { keys, writeJson, writeGzJson } = local('./shared/store')
+  const { sha256hex } = local('./shared/crypto')
+  const storage = new MemoryStorage({})
+  const origin = 'https://wot.ly.run'
+  const host = 'https://bklab-wot-stats-data.oss-cn-beijing.aliyuncs.com'
+  storage.presignGet = (key: string) => host + '/' + key
+  const config = loadConfig({ BKWS_WEB_ORIGIN: origin, BKWS_JWT_SECRET: randomBytes(32).toString('hex') })
+  const api = local('./services/api/app').createApiApp({ config, storage, logger: { log() {}, error() {} } })
+  const ticket = 'wtk_' + randomBytes(24).toString('base64url')
+  const accountId = '10001'
+  await writeJson(storage, keys.ticket(sha256hex(ticket)), { accountId, expiresAt: Date.now() + 60000 })
+  await writeJson(storage, keys.auth(accountId), { accountId, status: 'active' })
+  await writeJson(storage, keys.index(accountId), {
+    accountId,
+    months: { '2026-11': {}, '2026-12': {}, '2026-10': {} },
+  })
+  await writeGzJson(storage, keys.dossier(accountId), {
+    accountId,
+    playerName: '云端测试车长',
+    payload: { totalBattles: 12345, wtr: 6889 },
+  })
+  for (const m of [10, 11, 12])
+    await storage.put(
+      keys.bundle(accountId, '2026-' + m),
+      gzipSync(
+        JSON.stringify({
+          accountId,
+          arenaUniqueID: String(m),
+          result: 'win',
+          battleTime: '2026-' + m + '-01T01:00:00Z',
+          netCredits: 333,
+        }),
+      ),
+    )
+  let bundles = 0
+  await writeGzJson(storage, keys.raw(accountId, '12'), {
+    arenaUniqueID: '12',
+    players: { 10001: { name: '云端车长', team: 1 } },
+    vehicles: { 77: [{ accountDBID: 10001, damageDealt: 321 }] },
+    personal: { avatar: { accountDBID: 10001, credits: 12345 } },
+  })
+  await page.route('**/*', async (route) => {
+    const req = route.request(),
+      url = new URL(req.url())
+    if (url.origin === origin)
+      return route.fulfill({
+        path: 'dist' + (url.pathname.startsWith('/assets/') ? url.pathname : '/index.html'),
+      })
+    if (url.origin === host) {
+      if (url.pathname.includes('bundle')) bundles++
+      return route.fulfill({
+        body: await storage.get(url.pathname.slice(1)),
+        headers: { 'access-control-allow-origin': origin },
+      })
+    }
+    if (url.origin !== 'https://wot-api.ly.run') return route.abort()
+    const result = await api.dispatch({
+      method: req.method(),
+      url: url.pathname,
+      headers: await req.allHeaders(),
+      body: req.postDataBuffer(),
+    })
+    if (result.headers['set-cookie']) result.headers['set-cookie'] = result.headers['set-cookie'][0]
+    if (result.status >= 400) console.log(url.pathname, result.status, JSON.parse(result.body).error.code)
+    await route.fulfill(result)
+  })
+  await page.goto(origin + '/#ticket=' + ticket)
+  await expect(page.locator('.coverage')).toContainText('采集 2 场')
+  expect(page.url()).not.toContain('ticket')
+  await expect(page).toHaveURL(origin + '/overview')
+  await expect(page.locator('.career')).toContainText('6,889')
+  await expect(page.getByLabel('完整车辆档案')).toBeChecked()
+  await expect(page.getByText(/完整档案暂不可用/)).toBeVisible()
+  await page.locator('.list-row').first().click()
+  await page.getByRole('button', { name: '查看玩家详情 云端车长' }).click()
+  await page.getByRole('tab', { name: '个人结算' }).click()
+  await expect(page.getByRole('dialog')).toContainText('12345')
+  await page.getByLabel('关闭玩家详情').click()
+  await page.getByText('查看整场 JSON').click()
+  await expect(page.getByRole('dialog').locator('pre')).toContainText('云端车长')
+  await page.getByLabel('关闭整场 JSON').click()
+  const event = page.waitForEvent('download')
+  await page.getByRole('button', { name: '下载原始 JSON', exact: true }).click()
+  const raw_file = await event
+  expect(raw_file.suggestedFilename()).toBe('12.json')
+  expect(JSON.parse(readFileSync(await raw_file.path(), 'utf8')).personal.avatar.credits).toBe(12345)
+  await page.getByText('返回', { exact: true }).click()
+  await writeGzJson(storage, keys.dossierFull(accountId), {
+    accountId,
+    payload: { vehiclesMeta: { 101: { userName: '测试战车', level: 9 } } },
+  })
+  await page.getByLabel('归档月份').selectOption('all')
+  await expect(page.locator('.coverage')).toContainText('采集 3 场')
+  expect(bundles).toBe(3)
+  await page.getByText('银币分析', { exact: true }).click()
+  await expect(page).toHaveURL(origin + '/economy')
+  await page.reload()
+  await expect(page.locator('.coverage')).toContainText('采集 2 场')
+  await expect(page.getByText('每日收支趋势')).toBeVisible()
+  await expect(page.getByLabel('完整车辆档案')).toBeChecked()
+  await expect(page.getByText(/完整档案暂不可用/)).toHaveCount(0)
+  expect(bundles).toBe(3)
+  await page.getByText('退出登录').click()
+  await expect(page.getByText('邮箱登录')).toBeVisible()
+  await expect(page.locator('.coverage')).toHaveCount(0)
+})
+test('兼容旧链接和默认导出路径', async ({ page }) => {
+  await page.goto('/#/overview')
+  await expect(page).toHaveURL(/4193\/overview$/)
+  await expect(page.locator('.local-path code')).toHaveText(String.raw`%USERPROFILE%\Documents\坦克世界战绩`)
+})
+test('官网安装器识别旧版并拒绝损坏的文件', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory()
+    const folder = await root.getDirectoryHandle('mods', { create: true })
+    const target = await folder.getDirectoryHandle('2.4.2.2', { create: true })
+    await target.getFileHandle('bklab.wot.stats_0.0.1.wotmod', { create: true })
+    Object.assign(window, { showDirectoryPicker: async () => folder })
+  })
+  await page.route('https://wot-cdn.ly.run/**', (r) =>
+    r.fulfill({ body: 'bad', headers: { 'access-control-allow-origin': '*' } }),
+  )
+  await page.getByText('安装插件', { exact: true }).click()
+  const install = page.getByText('选择目录安装', { exact: true })
+  await install.click()
+  await expect(page.getByRole('dialog')).toContainText('发现旧插件')
+  await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory()
+    const mods = await root.getDirectoryHandle('mods')
+    const target = await mods.getDirectoryHandle('2.4.2.2')
+    await target.removeEntry('bklab.wot.stats_0.0.1.wotmod')
+  })
+  await install.click()
+  await expect(page.getByRole('dialog')).toContainText('安装包校验失败')
+})

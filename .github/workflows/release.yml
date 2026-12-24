@@ -1,0 +1,26 @@
+name: 发布履迹 Web
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: 验证版本、测试并打包
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
+          npm ci
+          npm test
+          npm run build
+          cp dist/offline.html wot-stats.html
+          (cd dist && zip -qr ../web.zip .)
+      - name: 发布网页版与单文件离线版
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "履迹 Web $GITHUB_REF_NAME" wot-stats.html web.zip
