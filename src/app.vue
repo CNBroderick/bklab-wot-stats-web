@@ -20,6 +20,7 @@ import {
 } from 'lucide-vue-next'
 import { use_stats } from './app/store'
 import armor_art from './shared/ui/armor-art.vue'
+import site_stats from './shared/ui/site-stats.vue'
 import plugin_install from './shared/ui/plugin-install.vue'
 import cloud_panel from './pages/cloud-panel.vue'
 import { online } from './data/cloud'
@@ -170,23 +171,22 @@ function drop(e: DragEvent) {
           </div>
         </div>
         <router-view v-else />
-        <footer
-          v-if="online"
-          class="actions"
-          style="margin-top: 26px; flex-wrap: wrap; color: var(--mute); font-size: 13px"
-        >
-          <a
-            href="https://github.com/CNBroderick/bklab-wot-stats-web"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Web GitHub</a
-          >
-          <a
-            href="https://github.com/CNBroderick/bklab-wot-stats-plugin"
-            target="_blank"
-            rel="noopener noreferrer"
-            >插件 GitHub</a
-          >
+        <footer v-if="online">
+          <component :is="site_stats" />
+          <div class="actions" style="margin-top: 14px; flex-wrap: wrap; color: var(--mute); font-size: 13px">
+            <a
+              href="https://github.com/CNBroderick/bklab-wot-stats-web"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Web GitHub</a
+            >
+            <a
+              href="https://github.com/CNBroderick/bklab-wot-stats-plugin"
+              target="_blank"
+              rel="noopener noreferrer"
+              >插件 GitHub</a
+            >
+          </div>
         </footer>
       </div>
     </main>

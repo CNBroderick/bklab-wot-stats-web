@@ -172,3 +172,34 @@ test('官网安装器识别旧版并拒绝损坏的文件', async ({ page }) => 
   await install.click()
   await expect(page.getByRole('dialog')).toContainText('安装包校验失败')
 })
+
+test('未登录页脚展示全站汇总，支持失败重试、窄屏与跨日', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  let success = false
+  await page.clock.install({ time: new Date('2026-12-24T15:58:00Z') })
+  await page.route('https://wot-cdn.ly.run/public/stats.json', (route) =>
+    success
+      ? route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: {
+            totalUsers: 12,
+            totalBattles: 3456,
+            todayBattles: 7,
+            statsDate: '2026-12-24',
+            updatedAt: '2026-12-24T15:45:00.000Z',
+          },
+        })
+      : route.abort(),
+  )
+  await page.goto('/')
+  const stats = page.getByRole('region', { name: '履迹全站统计' })
+  await expect(stats).toContainText('统计刷新失败')
+  success = true
+  await stats.getByText('重试').click()
+  await expect(stats.locator('b')).toHaveText(['12', '3,456', '7'])
+  await expect(stats).toContainText('23:45')
+  expect(await stats.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
+  await page.clock.fastForward(180000)
+  await expect(stats.locator('b')).toHaveText(['12', '3,456', '—'])
+  await expect(stats).toContainText('今日数据待归档')
+})
