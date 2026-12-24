@@ -84,7 +84,7 @@ async function load(signal: AbortSignal) {
   signal.throwIfAborted()
   await store.load(entries, id)
   message.value = selected.length
-    ? '已读取 ' + selected.length + ' 个月的归档'
+    ? '已读取 ' + selected.length + ' 个月的归档。云端每 5 分钟归档一次，刚结束的战斗请在归档后点击「刷新云端」。'
     : '已读取生涯档案，暂未找到月度流水。历史战斗请在插件设置中选择「补传历史战绩」。若刚完成上报，请等待云端归档后点击「刷新云端」。'
   if (missing_full) message.value += ' · 完整档案暂不可用，已使用国服车型表。'
 }

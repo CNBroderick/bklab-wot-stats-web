@@ -14,7 +14,7 @@ const stats = ref<z.infer<typeof schema>>()
 const failed = ref(false)
 const loading = ref(false)
 const now = ref(Date.now())
-const interval = 15 * 60 * 1000
+const interval = 5 * 60 * 1000
 let timer: number
 let last_attempt = 0
 let request: AbortController | undefined
@@ -29,11 +29,11 @@ const rows = computed(() => [
     icon: CalendarDays,
   },
 ])
-const updated = computed(() =>
-  stats.value
-    ? new Date(Date.parse(stats.value.updatedAt) + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ')
-    : '',
-)
+function beijing_time(ms: number) {
+  return new Date(ms + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ')
+}
+const updated = computed(() => stats.value && beijing_time(Date.parse(stats.value.updatedAt)))
+const next_archive = computed(() => beijing_time((Math.floor(now.value / interval) + 1) * interval))
 async function refresh() {
   if (loading.value) return
   loading.value = true
@@ -55,13 +55,17 @@ async function refresh() {
     loading.value = false
   }
 }
+// 等待归档执行及 CDN 的 60 秒缓存过期，每轮只读取一次。
+function refresh_slot(ms: number) {
+  return Math.floor((ms - 70000) / interval)
+}
 function check() {
   now.value = Date.now()
-  if (!document.hidden && now.value - last_attempt >= interval) void refresh()
+  if (!document.hidden && refresh_slot(now.value) > refresh_slot(last_attempt)) void refresh()
 }
 onMounted(() => {
   void refresh()
-  timer = window.setInterval(check, 60000)
+  timer = window.setInterval(check, 1000)
   document.addEventListener('visibilitychange', check)
 })
 onUnmounted(() => {
@@ -82,7 +86,9 @@ onUnmounted(() => {
     </div>
     <div class="caption">
       <span>仅统计已同步至履迹的游戏账号及已归档战斗，按北京时间（UTC+08:00）计日。</span>
-      <span v-if="stats">更新于 {{ updated }}</span>
+      <span v-if="stats">最近归档更新 {{ updated }}</span>
+      <span>预计下次归档 {{ next_archive }}</span>
+      <span>每 5 分钟检查一次，无新数据时保留上次更新时间。</span>
       <span v-if="failed">统计刷新失败 <button :disabled="loading" @click="refresh">重试</button></span>
       <span v-else-if="!stats">正在读取全站统计…</span>
       <span v-else-if="stats.statsDate !== today">今日数据待归档</span>
