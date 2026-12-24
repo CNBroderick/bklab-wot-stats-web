@@ -81,7 +81,7 @@ onUnmounted(() => {
       </div>
     </div>
     <div class="caption">
-      <span>仅统计已同步至履迹的游戏账号及已归档战斗，按北京时间计日。</span>
+      <span>仅统计已同步至履迹的游戏账号及已归档战斗，按北京时间（UTC+08:00）计日。</span>
       <span v-if="stats">更新于 {{ updated }}</span>
       <span v-if="failed">统计刷新失败 <button :disabled="loading" @click="refresh">重试</button></span>
       <span v-else-if="!stats">正在读取全站统计…</span>

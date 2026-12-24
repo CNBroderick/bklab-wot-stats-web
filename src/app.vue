@@ -112,7 +112,7 @@ function drop(e: DragEvent) {
         <span><hard-drive /> 坦克世界 <i>/</i> 360 国服</span>
         <component v-if="online" :is="plugin_install" />
         <a v-if="online" class="status" href="/offline.html" download="wot-stats.html">下载离线版</a>
-        <span v-else class="status"><wifi-off /> 离线模式</span>
+        <span v-else class="status"><wifi-off /> 离线模式 · UTC+08:00</span>
         <button class="theme-toggle" @click="toggle_theme" :aria-label="light ? '切换至暗色' : '切换至亮色'">
           <moon v-if="light" /><sun v-else />{{ light ? '暗色' : '亮色' }}
         </button>
