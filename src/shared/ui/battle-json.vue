@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Braces, Download, X } from 'lucide-vue-next'
-import { parse_source } from '../../domain/player-detail'
+import { battle_preview } from '../../domain/player-detail'
 const props = defineProps<{ raw_text: string; battle_id: string }>()
 const modal = ref<HTMLDialogElement>()
 const formatted = ref(true)
+const readable = ref(true)
 const preview = computed(() =>
-  formatted.value ? JSON.stringify(parse_source(props.raw_text, true), null, 2) : props.raw_text,
+  formatted.value
+    ? battle_preview(props.raw_text, readable.value)
+    : { json: props.raw_text, hidden: 0, decoded: 0 },
 )
 function save() {
   const url = URL.createObjectURL(new Blob([props.raw_text], { type: 'application/json;charset=utf-8' }))
@@ -30,10 +33,18 @@ function save() {
       </div>
       <small>{{ battle_id }}.json · 包含所有玩家的原始信息，分享前请脱敏。</small>
       <div class="tools">
-        <label><input type="checkbox" v-model="formatted" /> 格式化预览</label
-        ><button class="secondary" @click="save"><download />下载原始 JSON</button>
+        <label><input type="checkbox" v-model="formatted" /> 格式化预览</label>
+        <label v-if="formatted"><input type="checkbox" v-model="readable" /> 易读模式</label>
+        <button class="secondary" @click="save"><download />下载原始 JSON</button>
       </div>
-      <pre tabindex="0">{{ preview }}</pre>
+      <small v-if="preview.hidden || preview.decoded" role="status">
+        <template v-if="preview.decoded">已转换嵌套的 Unicode 转义。</template>
+        <template v-if="preview.hidden"
+          >已折叠 {{ preview.hidden }} 个含控制字符的值，原文件中的 � 无法还原。</template
+        >
+        关闭易读模式可查看转义内容，下载保留原文。
+      </small>
+      <pre tabindex="0">{{ preview.json }}</pre>
     </div>
   </dialog>
 </template>

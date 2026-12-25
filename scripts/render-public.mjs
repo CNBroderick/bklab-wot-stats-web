@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { software_schema } from '../src/data/software-schema.ts'
 const read = (file) => readFileSync(file, 'utf8')
 const release = JSON.parse(read('src/data/plugin-release.json'))
+const web_entries = JSON.parse(read('src/data/web-history.json'))
 const entries = JSON.parse(read('src/data/plugin-history.json'))
 const guide = JSON.parse(read('src/data/local-files.json'))
 const pages = JSON.parse(read('src/data/public-pages.json'))
@@ -69,6 +70,14 @@ const content = {
     '<p>' +
     escape(guide.privacy) +
     '</p>',
+  '/web-changelog':
+    '<h1>Web 更新日志</h1>' +
+    web_entries.map(row =>
+      '<article><h2>v' + escape(row.version) + ' · ' + escape(row.title) + '</h2><p>' +
+      escape(row.date) + '</p>' + row.changes.map(c => '<p>' + escape(c) + '</p>').join('') +
+      link('https://github.com/CNBroderick/bklab-wot-stats-web/releases/tag/v' + row.version, 'GitHub 发布记录') +
+      '</article>'
+    ).join(''),
   '/changelog':
     '<h1>插件更新日志</h1>' +
     entries

@@ -80,9 +80,10 @@ test('公开单场榜的匿名车辆、主页链接、日期、组合筛选和�
 test('环线独立页匿名直达、推测值标注、筛选和空数据', async ({page}) => {
   await page.setViewportSize({width:375,height:812})
   let empty = false
+  let incomplete = false
   await page.route('https://wot-api.ly.run/v1/marks', route => route.fulfill({
     headers:{'access-control-allow-origin':'*'},
-    json:{asOf:'2026-12-25T02:00:00Z',items:empty ? [] : [
+    json:{asOf:'2026-12-25T02:00:00Z',incomplete,items:empty ? [] : [
       {vehicle:'17',count:7,ranges:[[1800,1850],null,null]},
       {vehicle:'1',count:5,ranges:[null,[2300,2350],[2800,2900]]},
     ]},
@@ -100,7 +101,13 @@ test('环线独立页匿名直达、推测值标注、筛选和空数据', async
   await expect(rows).toHaveCount(1)
   await expect(rows).toContainText('2800 – 2900')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  await expect(page.locator('.mark-board')).not.toContainText('最近 100 场')
   empty = true
+  incomplete = true
+  await page.reload()
+  await expect(page.locator('.mark-board')).toContainText('部分样本尚未汇总')
+  await expect(page.locator('.mark-board')).not.toContainText('近期暂无符合条件')
+  incomplete = false
   await page.reload()
   await expect(page.locator('.mark-board')).toContainText('近期暂无符合条件的公开结算')
 })

@@ -41,6 +41,7 @@ const router = createRouter({
           { path: '/login', components: { cloud: cloud_panel } },
           { path: '/local-files', component: local_files },
           { path: '/plugin', component: plugin_guide },
+          { path: '/web-changelog', component: plugin_history, props: { web: true } },
           { path: '/changelog', component: plugin_history },
           { path: '/feedback/:suggestion?', component: feedback_square },
         ]

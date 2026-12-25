@@ -14,6 +14,36 @@ export function parse_source(text: string, serialize = false) {
   })
 }
 
+// 只影响阅读视图。标准 JSON 转义由 parse_source 解码，额外处理嵌套文本里的可打印 Unicode。
+export function battle_preview(text: string, readable: boolean) {
+  let hidden = 0
+  let decoded = 0
+  const json = JSON.stringify(
+    parse_source(text, true),
+    (_key, value) => {
+      if (!readable || typeof value !== 'string') return value
+      if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)) {
+        hidden++
+        const lost = value.includes('\ufffd') ? '，含替换字符' : ''
+        return '［不可读数据，' + Array.from(value).length + ' 个字符' + lost + '］'
+      }
+      return value.replace(
+        /(?<!\\)\\u(d[89ab][\da-f]{2})\\u(d[c-f][\da-f]{2})|(?<!\\)\\u([\da-f]{4})/gi,
+        (source, high, low, unit) => {
+          const char = unit
+            ? String.fromCharCode(parseInt(unit, 16))
+            : String.fromCharCode(parseInt(high, 16), parseInt(low, 16))
+          if (!/^[\p{L}\p{N}\p{P}\p{S}]$/u.test(char) || char === '\\') return source
+          decoded++
+          return char
+        },
+      )
+    },
+    2,
+  )
+  return { json, hidden, decoded }
+}
+
 export function player_sources(text: string, owner: string, ids: string[]) {
   const doc = parse_source(text, true)
   const personal = doc.personal ?? {}

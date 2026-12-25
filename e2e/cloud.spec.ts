@@ -77,7 +77,7 @@ test('联调内存 API 的一次性票据、签名、归档缓存、刷新和退
     arenaUniqueID: '12',
     players: { 10001: { name: '云端车长', team: 1 } },
     vehicles: { 77: [{ accountDBID: 10001, damageDealt: 321 }] },
-    personal: { avatar: { accountDBID: 10001, credits: 12345 } },
+    personal: { avatar: { accountDBID: 10001, credits: 12345, freeXPReplay: '\u0005\u0000�' } },
   })
   await page.route('**/*', async (route) => {
     const req = route.request(),
@@ -118,12 +118,18 @@ test('联调内存 API 的一次性票据、签名、归档缓存、刷新和退
   await page.getByLabel('关闭玩家详情').click()
   await page.getByText('查看整场 JSON').click()
   await expect(page.getByRole('dialog').locator('pre')).toContainText('云端车长')
+  const json_view = page.getByRole('dialog').locator('pre')
+  await expect(json_view).toContainText('不可读数据')
+  await page.getByLabel('易读模式').uncheck()
+  await expect(json_view).toContainText('\\u0005\\u0000')
   await page.getByLabel('关闭整场 JSON').click()
   const event = page.waitForEvent('download')
   await page.getByRole('button', { name: '下载原始 JSON', exact: true }).click()
   const raw_file = await event
   expect(raw_file.suggestedFilename()).toBe('12.json')
-  expect(JSON.parse(readFileSync(await raw_file.path(), 'utf8')).personal.avatar.credits).toBe(12345)
+  expect(JSON.parse(readFileSync(await raw_file.path(), 'utf8')).personal.avatar).toMatchObject({
+    credits: 12345, freeXPReplay: '\u0005\u0000�',
+  })
   await page.getByText('返回', { exact: true }).click()
   await writeGzJson(storage, keys.dossierFull(accountId), {
     accountId,

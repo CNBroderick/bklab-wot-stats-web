@@ -1,26 +1,45 @@
 <script setup lang="ts">
-import { Download, Package, CalendarDays } from 'lucide-vue-next'
-import entries from '../data/plugin-history.json'
+import { computed } from 'vue'
+import { Download, Package, CalendarDays, ExternalLink } from 'lucide-vue-next'
+import plugin_entries from '../data/plugin-history.json'
+import web_entries from '../data/web-history.json'
+
+const props = defineProps<{ web?: boolean }>()
+type HistoryEntry = (typeof web_entries)[number] & { client?: string; wbp?: boolean }
+const entries = computed<HistoryEntry[]>(() => props.web ? web_entries : plugin_entries)
+const releases = 'https://github.com/CNBroderick/bklab-wot-stats-web/releases/tag/v'
 
 const cdn = 'https://wot-cdn.ly.run/plugin/releases/bklab.wot.stats_'
 </script>
 <template>
   <section class="history">
-    <div class="eyebrow">履迹 · 战绩助手</div>
-    <h1>插件更新日志</h1>
-    <p class="intro">请按游戏版本选择安装包。手动安装选 WOTMOD，使用偶游盒子选 WBP。同一版本只需安装一种。</p>
-    <article v-for="(entry, index) in entries" :key="entry.version" :class="{ latest: index === 0 }">
+    <div class="eyebrow">履迹 · {{ web ? '战绩查询网站' : '战绩助手' }}</div>
+    <h1>{{ web ? 'Web 更新日志' : '插件更新日志' }}</h1>
+    <p v-if="web" class="intro">按发布时间倒序列出网站和离线版的更新。浏览器刷新即可使用已上线的版本。</p>
+    <p v-else class="intro">
+      请按游戏版本选择安装包。手动安装选 WOTMOD，使用偶游盒子选 WBP。同一版本只需安装一种。
+    </p>
+    <article
+      v-for="(entry, index) in entries"
+      :key="entry.version"
+      :class="{ latest: index === 0 }"
+    >
       <div class="meta">
         <div class="version">v{{ entry.version }} <span v-if="index === 0">最新版</span></div>
         <time :datetime="entry.date"><calendar-days />{{ entry.date }}</time>
-        <div class="client"><package />国服 {{ entry.client }}</div>
+        <div v-if="!web" class="client"><package />国服 {{ entry.client }}</div>
       </div>
       <div class="notes">
         <h2>{{ entry.title }}</h2>
         <ul>
           <li v-for="change in entry.changes" :key="change">{{ change }}</li>
         </ul>
-        <div class="downloads">
+        <div v-if="web" class="downloads">
+          <a :href="releases + entry.version" target="_blank" rel="noopener noreferrer">
+            <external-link />GitHub 发布记录
+          </a>
+        </div>
+        <div v-else class="downloads">
           <a :href="cdn + entry.version + '.wotmod'" download><download />WOTMOD</a>
           <a v-if="entry.wbp" :href="cdn + entry.version + '_' + entry.client + '.wbp'" download
             ><download />WBP</a

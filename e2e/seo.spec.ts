@@ -73,3 +73,29 @@ test('安装入口直达图文指南和独立目录说明', async ({ page }) => 
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test('下载菜单分别打开 Web 与插件更新日志，手机可刷新直达', async ({ page }) => {
+  const history = JSON.parse(readFileSync('src/data/web-history.json', 'utf8'))
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/')
+  const menu = page.getByRole('button', { name: '下载与安装' })
+  await menu.click()
+  const link = page.locator('.plugin-links a[href="/web-changelog"]')
+  await expect(link).toHaveText('Web v' + history[0].version + ' · 更新日志')
+  await link.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await expect(page).toHaveURL(/\/web-changelog$/)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Web 更新日志', exact: true })).toBeVisible()
+  await expect(page.locator('.history article')).toHaveCount(history.length)
+  await expect(page.locator('.history .latest a')).toHaveAttribute(
+    'href', 'https://github.com/CNBroderick/bklab-wot-stats-web/releases/tag/v' + history[0].version,
+  )
+  await expect(page.locator('.history a[download]')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await menu.click()
+  await page.locator('.plugin-links a[href="/changelog"]').click()
+  await expect(page.getByRole('heading', { name: '插件更新日志' })).toBeVisible()
+  await page.goto('/offline.html')
+  await expect(page.locator('a[href="/web-changelog"]')).toHaveCount(0)
+})

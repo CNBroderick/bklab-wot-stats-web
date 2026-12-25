@@ -9,6 +9,7 @@ import { local_time } from '../domain/battle'
 const interval = z.tuple([z.number().positive(), z.number().positive()]).nullable()
 const schema = z.object({
   asOf: z.string().datetime(),
+  incomplete: z.boolean().optional(),
   items: z.array(
     z.object({
       vehicle: z.string().regex(/^\d+$/),
@@ -74,8 +75,8 @@ onUnmounted(() => controller?.abort())
     <section class="panel">
       <h2>一环、二环、三环参考区间</h2>
       <p>
-        仅供参考，非官方门槛。按北京时间近 14 个自然日，取公开账号最近 100 场已归档的 V
-        级及以上标准模式战斗，按车辆分别估算。
+        仅供参考，非官方门槛。按北京时间近 14 个自然日，汇总公开账号所有已归档的 V
+        级及以上标准模式战斗，仅计入有有效个人结算的场次。每 5 分钟检查一次归档。
       </p>
       <details>
         <summary>推测值怎么算？</summary>
@@ -91,11 +92,12 @@ onUnmounted(() => controller?.abort())
       <p role="status" v-if="loading">正在读取公开样本…</p>
       <p role="alert" v-else-if="failed">读取环线推测值失败，请稍后重试。</p>
       <template v-else-if="board">
+        <p v-if="board.incomplete" role="status">部分样本尚未汇总，归档服务会自动重试。</p>
         <p>
-          计算时间 {{ local_time(Date.parse(board.asOf)) }}（北京时间） · {{ board.items.length }} 辆车有样本
+          归档时间 {{ local_time(Date.parse(board.asOf)) }}（北京时间） · {{ board.items.length }} 辆车有样本
         </p>
-        <p v-if="!board.items.length">近期暂无符合条件的公开结算，暂时无法推测环线。</p>
-        <template v-else>
+        <p v-if="!board.items.length && !board.incomplete">近期暂无符合条件的公开结算，暂时无法推测环线。</p>
+        <template v-if="board.items.length">
           <div class="controls">
             <input type="search" v-model="search" placeholder="车名、代号或编号" aria-label="搜索环线车辆" />
             <select v-model="tier" aria-label="车辆等级">

@@ -77,7 +77,7 @@ const public_page = computed(
   () =>
     players.value ||
     feedback.value ||
-    (online && ['/changelog', '/plugin', '/local-files', '/status', '/marks', '/rankings'].includes(route.path)),
+    (online && ['/web-changelog', '/changelog', '/plugin', '/local-files', '/status', '/marks', '/rankings'].includes(route.path)),
 )
 const importing = computed(
   () =>
@@ -149,7 +149,7 @@ function drop(e: DragEvent) {
       </nav>
       <div class="side-bottom">
         <shield-check />{{
-          ['/changelog', '/plugin', '/local-files'].includes(route.path)
+          route.path === '/web-changelog' ? '履迹 · Web 更新日志' : ['/changelog', '/plugin', '/local-files'].includes(route.path)
             ? '履迹 · 战绩助手'
             : feedback
               ? '公开建议 · 匿名提交'

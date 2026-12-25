@@ -1,3 +1,4 @@
+import { battle_preview } from '../src/domain/player-detail'
 import { it, expect } from 'vitest'
 import { gzipSync } from 'node:zlib'
 import { normalize, query, settlement, local_time, timestamp } from '../src/domain/battle'
@@ -345,4 +346,15 @@ it('按伤害排序不改变近期时间窗口', () => {
   const periods = query(battles, { sort: 'damage' }).periods
   expect(periods.map(p => p.count)).toEqual([20, 1, 7, 21])
   expect(periods[0].damage.value).toBe(10)
+})
+
+it('战斗预览区分中文、嵌套 Unicode、控制字符及超长 ID', () => {
+  const text = String.raw`{"id":23711335123331262,"name":"\u5766\u514b","nested":"\\u4e2d\\u6587\\ud83d\\ude80","freeXPReplay":"\u0005\u0000�","notes":"a\nb\tc"}`
+  const view = battle_preview(text, true)
+  expect(view.json).toContain('23711335123331262')
+  expect(view.hidden).toBe(1)
+  expect(JSON.parse(view.json)).toMatchObject({
+    name: '坦克', nested: '中文🚀', freeXPReplay: '［不可读数据，3 个字符，含替换字符］', notes: 'a\nb\tc',
+  })
+  expect(JSON.parse(battle_preview(text, false).json).freeXPReplay).toBe('\u0005\u0000�')
 })

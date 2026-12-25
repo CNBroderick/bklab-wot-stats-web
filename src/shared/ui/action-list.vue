@@ -62,6 +62,8 @@ button[aria-expanded='true'] .arrow {
   top: calc(100% + 6px);
   z-index: 2;
   width: min(244px, 76vw);
+  max-height: calc(100dvh - 130px);
+  overflow-y: auto;
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: 10px;
