@@ -4,6 +4,7 @@ import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router
 import ui from '@nuxt/ui/vue-plugin'
 import app from './app.vue'
 import { update_metadata } from './app/seo'
+import local_files from './pages/local-files.vue'
 import plugin_guide from './pages/plugin-guide.vue'
 import dashboard from './pages/dashboard.vue'
 import plugin_history from './pages/plugin-history.vue'
@@ -21,6 +22,7 @@ const router = createRouter({
     online ? { path: '/', component: dashboard } : { path: '/', redirect: '/overview' },
     ...(online
       ? [
+          { path: '/local-files', component: local_files },
           { path: '/plugin', component: plugin_guide },
           { path: '/changelog', component: plugin_history },
           { path: '/feedback/:suggestion?', component: feedback_square },

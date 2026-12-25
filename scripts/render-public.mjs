@@ -3,6 +3,7 @@ import { software_schema } from '../src/data/software-schema.ts'
 const read = (file) => readFileSync(file, 'utf8')
 const release = JSON.parse(read('src/data/plugin-release.json'))
 const entries = JSON.parse(read('src/data/plugin-history.json'))
+const guide = JSON.parse(read('src/data/local-files.json'))
 const pages = JSON.parse(read('src/data/public-pages.json'))
 const origin = 'https://wot.ly.run'
 const shell = read('dist/index.html')
@@ -33,7 +34,33 @@ const content = {
     escape(release.wotVersion) +
     '/，无需解压，只保留一个版本。使用偶游坦克世界盒子时双击 WBP 安装，在工具的增强包管理中检查。</p>' +
     downloads +
-    '<h2>如何查看第一场战绩？</h2><p>从车库通知打开数据目录，把账号文件夹拖到履迹首页。默认目录为 %USERPROFILE%&#92;Documents&#92;坦克世界战绩。</p>',
+    '<h2>如何查看第一场战绩？</h2><p>从车库通知打开数据目录，把账号文件夹拖到履迹首页。默认目录为 %USERPROFILE%&#92;Documents&#92;坦克世界战绩。</p>' +
+    link('/local-files', '查看本地战绩目录与文件说明') +
+    '<h2>让 AI 找出你的高光战斗</h2><p>请先读 AGENTS.md，再扫描 battles 文件夹里所有月份的战绩。哪一场我打出的伤害最高？哪一场我净赚的银币最多？</p><p>还可按车辆和地图比较均伤、胜率和银币净收益。</p>',
+  '/local-files':
+    '<h1>本地战绩目录说明</h1><p>' +
+    escape(guide.intro) +
+    '</p><code>' +
+    escape(guide.root) +
+    '</code>' +
+    guide.groups
+      .map(
+        (group) =>
+          '<h2>' +
+          escape(group.title) +
+          '</h2>' +
+          group.items
+            .map(
+              ([file, description]) => '<p><code>' + escape(file) + '</code> ' + escape(description) + '</p>',
+            )
+            .join(''),
+      )
+      .join('') +
+    '<p>' +
+    escape(guide.fields) +
+    '</p><p>' +
+    escape(guide.privacy) +
+    '</p>',
   '/changelog':
     '<h1>插件更新日志</h1>' +
     entries
@@ -69,7 +96,14 @@ writeFileSync(
 for (const [path, { title, description }] of Object.entries(pages)) {
   if (!Object.hasOwn(content, path)) throw Error('Unknown public route')
   const url = origin + path
-  const og = Object.entries({ title, description, url, type: 'website', site_name: '履迹', locale: 'zh_CN' })
+  const og = Object.entries({
+    title,
+    description,
+    url,
+    type: 'website',
+    site_name: '履迹',
+    locale: 'zh_CN',
+  })
     .map(([key, value]) => '<meta data-seo property="og:' + key + '" content="' + escape(value) + '">')
     .join('\n')
   const schema =

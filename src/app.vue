@@ -57,7 +57,7 @@ const links = [
 ] as const
 const feedback = computed(() => online && route.path.startsWith('/feedback'))
 const public_page = computed(
-  () => feedback.value || (online && ['/changelog', '/plugin'].includes(route.path)),
+  () => feedback.value || (online && ['/changelog', '/plugin', '/local-files'].includes(route.path)),
 )
 const importing = computed(
   () => !public_page.value && (route.path === '/' || !store.account || route.path === '/import'),
@@ -117,7 +117,7 @@ function drop(e: DragEvent) {
       </nav>
       <div class="side-bottom">
         <shield-check />{{
-          ['/changelog', '/plugin'].includes(route.path)
+          ['/changelog', '/plugin', '/local-files'].includes(route.path)
             ? '履迹 · 战绩助手'
             : feedback
               ? '公开建议 · 匿名提交'
@@ -197,6 +197,7 @@ function drop(e: DragEvent) {
           <div class="actions" style="margin-top: 14px; flex-wrap: wrap; color: var(--mute); font-size: 13px">
             <router-link to="/">履迹首页</router-link>
             <router-link to="/plugin">插件安装指南</router-link>
+            <router-link to="/local-files">本地战绩目录</router-link>
             <a
               href="https://github.com/CNBroderick/bklab-wot-stats-web"
               target="_blank"

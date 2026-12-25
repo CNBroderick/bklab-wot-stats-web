@@ -162,7 +162,7 @@ test('官网安装器识别旧版并拒绝损坏的文件', async ({ page }) => 
   await page.getByText('安装插件', { exact: true }).click()
   const install = page.getByText('选择目录安装', { exact: true })
   await install.click()
-  await expect(page.getByRole('dialog')).toContainText('发现旧插件')
+  await expect(page.locator('.guide')).toContainText('发现旧插件')
   await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory()
     const mods = await root.getDirectoryHandle('mods')
@@ -170,7 +170,7 @@ test('官网安装器识别旧版并拒绝损坏的文件', async ({ page }) => 
     await target.removeEntry('bklab.wot.stats_0.0.1.wotmod')
   })
   await install.click()
-  await expect(page.getByRole('dialog')).toContainText('安装包校验失败')
+  await expect(page.locator('.guide')).toContainText('安装包校验失败')
 })
 
 test('未登录页脚展示全站汇总，支持失败重试、窄屏与跨日', async ({ page }) => {
@@ -204,7 +204,7 @@ test('未登录页脚展示全站汇总，支持失败重试、窄屏与跨日',
   await expect(stats).toContainText('今日数据待归档')
 })
 
-test('偶游 WBP 顶栏与安装窗口指向同一版本，离线版不展示', async ({ page }) => {
+test('偶游 WBP 顶栏与图文安装页指向同一版本，离线版不展示', async ({ page }) => {
   const release = JSON.parse(readFileSync('src/data/plugin-release.json', 'utf8'))
   const url =
     'https://wot-cdn.ly.run/plugin/releases/bklab.wot.stats_' +
@@ -215,7 +215,7 @@ test('偶游 WBP 顶栏与安装窗口指向同一版本，离线版不展示', 
   await page.goto('/')
   await expect(page.locator('.plugin-links').getByText('下载 WBP')).toHaveAttribute('href', url)
   await page.getByText('安装插件', { exact: true }).click()
-  await expect(page.getByRole('dialog').getByText(/下载 WBP/)).toHaveAttribute('href', url)
+  await expect(page.locator('.guide').getByText(/下载 WBP/)).toHaveAttribute('href', url)
   await page.goto('/offline.html')
   await expect(page.getByText('本地战绩导入')).toBeVisible()
   await expect(page.getByText(/下载 WBP/)).toHaveCount(0)

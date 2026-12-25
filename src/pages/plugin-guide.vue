@@ -1,13 +1,53 @@
 <script setup lang="ts">
 import { Download, FolderOpen, Package, ShieldCheck } from 'lucide-vue-next'
+import directory_install from '../shared/ui/directory-install.vue'
+import overview from '../assets/guide/guide-overview.png'
+import credits from '../assets/guide/guide-credits.png'
+import detail from '../assets/guide/guide-detail.png'
+import ai_review from '../assets/guide/guide-ai-review.png'
 import release from '../data/plugin-release.json'
+const shots = [
+  {
+    src: ai_review,
+    title: '让 AI 找出你的高光战斗',
+    text: '用能读取本地文件的 AI 助手打开账号文件夹，试着这样问它。',
+    caption: 'AI 读取 2,293 场本地战绩后的脱敏结果。最高伤害来自限时活动，另列标准模式纪录。',
+    width: 1500,
+    height: 939,
+  },
+  {
+    src: overview,
+    title: '最近换了辆车，均伤提高了吗？',
+    text: '按战车、日期或地图筛选，比较近期表现与生涯数据。点击趋势图上的日期，可以查看当天的战斗。',
+    caption: '战绩总览 · 离线版示例数据',
+    width: 1046,
+    height: 1003,
+  },
+  {
+    src: credits,
+    title: '哪辆车最赚银币？',
+    text: '按场均净收益排列战车，设置最低场次，减少偶然一场高收益对排名的影响。',
+    caption: '每日收支与车辆排行 · 离线版示例数据',
+    width: 1046,
+    height: 1275,
+  },
+  {
+    src: detail,
+    title: '输了这场，银币也亏了吗？',
+    text: '这场虽然战败，收入 57,256，扣掉 43,200 的支出，仍赚了 14,056 银币。打开结算还能查看双方的伤害、协助和击毁数。',
+    caption: '单场结算 · 离线版示例数据',
+    width: 1200,
+    height: 820,
+  },
+]
 </script>
 <template>
   <section class="guide">
     <div class="eyebrow">坦克世界 · 360 国服 PC 端</div>
     <h1>履迹 · 战绩助手</h1>
     <p>
-      自动保存每场战斗的结算和生涯档案，回到车库后可查看同步结果。默认仅保存在本机，云端同步由你在游戏内开启。
+      每场结算后自动保存战绩。按地图看胜率、按战车比较净收益，或让 AI
+      找出你伤害最高的一场。默认仅存本机，无需登录。想跨设备查看，可在游戏内开启云端上报后从通知中心一键登录。
     </p>
     <div class="facts">
       <b>v{{ release.version }}</b
@@ -17,12 +57,13 @@ import release from '../data/plugin-release.json'
     <h2>退出游戏后，任选一种方式安装</h2>
     <div class="methods">
       <section>
-        <h3><folder-open />手动安装</h3>
+        <h3><folder-open />直接安装</h3>
         <p>
           将下载的文件放进游戏目录下的
           <code>mods\{{ release.wotVersion }}\</code>，无需解压。更新时移走旧版履迹文件，只保留一个版本。
         </p>
         <a :href="release.downloadUrl" download><download />下载 WOTMOD</a>
+        <component :is="directory_install" />
       </section>
       <section>
         <h3><package />偶游坦克世界盒子</h3>
@@ -32,14 +73,16 @@ import release from '../data/plugin-release.json'
     </div>
     <h2>如何查看第一场战绩？</h2>
     <p>
-      进入车库，找到履迹通知并打开数据目录。完成一场战斗并收到结算后，把账号文件夹拖到<router-link to="/"
-        >履迹首页</router-link
+      进入车库，找到履迹通知并打开数据目录。完成一场战斗并收到结算后，把账号文件夹拖到<router-link
+        to="/import"
+        >本地导入页</router-link
       >，即可对比车辆均伤、地图胜率和银币净收益。
     </p>
     <p>
       默认目录为
       <code>%USERPROFILE%\Documents\坦克世界战绩</code>。如果已迁移文档目录，请以游戏内显示的路径为准。
     </p>
+    <router-link to="/local-files">查看本地战绩目录与文件说明 →</router-link>
     <details>
       <summary><shield-check />校验安装包 SHA-256</summary>
       <p>
@@ -49,6 +92,27 @@ import release from '../data/plugin-release.json'
         WBP <code>{{ release.wbp.sha256 }}</code>
       </p>
     </details>
+    <section v-for="shot in shots" :key="shot.src">
+      <h2>{{ shot.title }}</h2>
+      <p>{{ shot.text }}</p>
+      <template v-if="shot.src === ai_review">
+        <blockquote>
+          请先读 AGENTS.md，再扫描 battles
+          文件夹里所有月份的战绩。哪一场我打出的伤害最高？哪一场我净赚的银币最多？请分别列出战斗时间、坦克、胜负、伤害和净银币。并列第一的都列出来。
+        </blockquote>
+        <p>
+          还可以追问：“最近 30 天，我开哪辆坦克打钱最稳？只看至少打了 10
+          场的车，比较场均净收益和盈利场次占比。”
+        </p>
+        <p>使用第三方 AI 前请检查文件内容与读取权限。战绩可能包含昵称和账号信息。</p>
+      </template>
+      <figure>
+        <a :href="shot.src" target="_blank" rel="noopener noreferrer"
+          ><img :src="shot.src" :alt="shot.caption" :width="shot.width" :height="shot.height" loading="lazy"
+        /></a>
+        <figcaption>{{ shot.caption }} · 点击查看原图</figcaption>
+      </figure>
+    </section>
   </section>
 </template>
 <style scoped>
@@ -124,5 +188,25 @@ details {
   padding: 16px 0;
   margin-top: 24px;
   font-size: 14px;
+}
+blockquote {
+  background: var(--panel);
+  padding: 16px 20px;
+  border-left: 4px solid var(--gold);
+  border-radius: 6px;
+}
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: zoom-in;
+}
+figcaption {
+  color: var(--mute);
+  font-size: 14px;
+  text-align: center;
+  margin: 8px 0 30px;
 }
 </style>

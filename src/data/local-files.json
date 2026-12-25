@@ -1,0 +1,49 @@
+{
+  "intro": "在车库通知中心找到履迹，点「打开目录」。打开的数字文件夹对应当前游戏账号。导入或备份时选择这一层，同一台电脑上的其他账号各有独立目录。",
+  "root": "Windows 文档 → 坦克世界战绩 → <账号 ID>",
+  "groups": [
+    {
+      "title": "战绩与档案",
+      "items": [
+        [
+          "AGENTS.md",
+          "给 AI 和玩家看的战绩简报，含生涯、分模式统计、主力车、最近 20 场及字段说明。查历史纪录还需读取月度流水。"
+        ],
+        ["dossier_latest.json", "精简生涯快照，包含累计战绩、注册与最后战斗时间、资产和军团等信息。"],
+        [
+          "dossier_full.json",
+          "详细档案，含各模式、单车累计数据和勋章。用 typeCompDescr 对照 payload.vehiclesMeta 查车名、等级和车型。"
+        ],
+        [
+          "battles/YYYY-MM.jsonl",
+          "按北京时间逐月保存，每行一个 JSON 对象，对应一场战斗。查胜率、均伤或收益时读取所需月份，按 arenaUniqueID 去重。"
+        ],
+        [
+          "raw/<arenaUniqueID>.json",
+          "单场完整结算，包含双方玩家和车辆明细。用流水中的战斗 ID 匹配文件名，按需读取。缺少该文件时仍可看已有流水。"
+        ]
+      ]
+    },
+    {
+      "title": "按需生成的队列与日志",
+      "items": [
+        ["pending_results.json", "已开战、尚待获取结算的战斗。提前回车库后，插件会继续尝试获取。"],
+        ["pending_upload.jsonl", "已开启云端上报但尚未成功发送的数据。由插件重试，不计入战斗流水。"],
+        ["history-summary-v1.log", "历史战绩摘要补传成功的场次记录，供后续补传跳过已完成的场次。"],
+        ["history-full-v1.log", "完整结算补传成功的场次记录。再次补传摘要时也会参考此记录。"]
+      ]
+    },
+    {
+      "title": "旧版文件与临时文件",
+      "items": [
+        [
+          "battles_YYYY-MM.jsonl",
+          "旧版可能把月度流水放在账号目录根部。和新版文件同时存在时，统计前按战斗 ID 去重。"
+        ],
+        ["*.tmp", "插件写入或恢复文件时使用的临时文件。无需导入，游戏运行时请勿移动或删除。"]
+      ]
+    }
+  ],
+  "fields": "battleTime 是战斗时间，result 是胜负，damageDealt 是直接伤害，damageAssisted 是协助伤害。credits 是毛收入，creditsExpense 是支出，比较净收益用 netCredits。把 arenaUniqueID 当作字符串读取，避免长数字丢失精度。",
+  "privacy": "插件设置和凭证单独保存在 %LOCALAPPDATA%\\bklab_wot_stats\\CN\\config.json，不需要导入或分享。简报脱敏只影响 AGENTS.md，其他文件仍可能包含账号、昵称和资产。交给第三方 AI 前请检查文件内容和授权范围。"
+}
