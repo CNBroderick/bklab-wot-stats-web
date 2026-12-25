@@ -68,7 +68,10 @@ const shots = [
       <section>
         <h3><package />偶游坦克世界盒子</h3>
         <p>双击下载的 WBP，按盒子提示安装。在「工具 → 增强包管理」确认履迹已启用。无需再安装 WOTMOD。</p>
-        <a :href="release.wbp.downloadUrl" download><download />下载 WBP 增强包</a>
+        <div class="box-actions">
+          <a href="https://wot.ouj.com/hezi/index.html" target="_blank" rel="noopener noreferrer"><download />下载盒子</a>
+          <a :href="release.wbp.downloadUrl" download><download />下载 WBP 增强包</a>
+        </div>
       </section>
     </div>
     <h2>如何查看第一场战绩？</h2>
@@ -167,6 +170,9 @@ summary,
   border: 1px solid var(--line);
   padding: 22px;
   border-radius: 14px;
+}
+.box-actions {
+  @apply flex flex-wrap gap-2 mt-auto;
 }
 .methods p {
   margin: 14px 0 22px;

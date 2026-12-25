@@ -45,5 +45,73 @@
     }
   ],
   "fields": "battleTime 是战斗时间，result 是胜负，damageDealt 是直接伤害，damageAssisted 是协助伤害。credits 是毛收入，creditsExpense 是支出，比较净收益用 netCredits。把 arenaUniqueID 当作字符串读取，避免长数字丢失精度。",
+  "reading": "两份档案记录采集时的累计值，不能把不同日期的快照相加。查单场时先按 region 和 accountId 选账号，用流水中的 typeCompDescr 查车辆，再用 arenaUniqueID 找到同名结算。以下示例使用虚构数据，仅保留关键字段。版本和来源不同，字段可能缺失或为 null，不能一律按 0 处理。",
+  "formats": [
+    {
+      "title": "精简生涯快照",
+      "file": "dossier_latest.json",
+      "intro": "一个 JSON 对象。先看顶层的账号与采集时间，再读 payload 内的累计指标。两份档案共用这层封装。",
+      "fields": [
+        ["region · accountId · playerName", "字符串。区服、游戏账号 ID 和采集时昵称。关联时用区服与 ID，昵称可能改变。"],
+        ["schemaVersion · gameVersion · pluginVersion", "结构、客户端和插件版本。解析旧档时先检查版本与字段是否存在。"],
+        ["capturedAt · eventType · uniqueId", "采集时间、事件类型和本次事件标识。uniqueId 不用于查找单场战斗。"],
+        ["payload.totalBattles · wins · draws · losses", "整数，分别是总场次和胜、平、负场次。总场次大于零时，胜率为 wins ÷ totalBattles。"],
+        ["payload.damageDealt · frags · xp · survivedBattles", "累计伤害、击毁数、经验和存活场次。示例中 120000 点伤害除以 100 场，均伤为 1200。"],
+        ["payload.damageAssisted · damageAssistedRadio · damageAssistedTrack · damageAssistedStun", "协助总量和点亮、断带、眩晕分项。合计与分项不要重复相加。"],
+        ["payload.globalRating · wtr", "数值，分别对应 PR 和 WTR。缺少评级时不能由胜率直接推算。"],
+        ["payload.creationTime · lastBattleTime · createdAt · lastBattleAt", "前两个为 Unix 秒时间戳，后两个为可读时间字符串，分别表示注册和最后战斗时间。"],
+        ["payload.credits · gold · crystal · freeXP · clanDBID · clanName", "银币、金币、债券、全局经验余额以及军团 ID 和名称。余额不代表某场收入。"]
+      ],
+      "example": {"region":"CN","accountId":"10001","capturedAt":"2026-12-01T12:00:00Z","payload":{"totalBattles":100,"wins":54,"draws":1,"losses":45,"damageDealt":120000}}
+    },
+    {
+      "title": "完整档案与车辆索引",
+      "file": "dossier_full.json",
+      "intro": "顶层沿用精简档案封装。payload 下按统计范围和车辆编号组织。get 开头的键是已保存的数据，读取时无需调用游戏接口。",
+      "fields": [
+        ["payload.getTotalStats · getRandomStats", "对象，分别为总体和随机战统计。其他 get…Stats 对应不同模式，范围可能重叠，不能直接求和。"],
+        ["getBattlesCount · getWinsCount · getDamageDealt · getAvgDamage", "位于各统计对象内，依次为场次、胜场、总伤害和均伤。比较时应使用同一模式。"],
+        ["getSpottedEnemiesCount · getCapturePoints · getDroppedCapturePoints", "累计点亮敌人数、占领点和防守点。点亮人数与点亮协助伤害的单位不同。"],
+        ["getVehicles[车辆编号]", "按 typeCompDescr 的十进制字符串索引。常见数组依次为场次、胜场、经验，也可能是具名对象。示例车辆 17 出战 40 场，胜 22 场。"],
+        ["payload.vehiclesMeta[车辆编号]", "车辆资料对象。userName 和 shortUserName 为名称，level 为等级，type 为车型，nationName 为系别，roleLabel 为战场角色。"],
+        ["isPremium · isSpecial · isInInventory", "车辆资料中的布尔标志，涉及金币车、特种车和是否在车库。旧版缺少 isSpecial 时，仅靠 isPremium 无法区分前两类。"],
+        ["getMarksOfMastery · earnedAchievements", "统计对象中的精通与成就记录。精通徽章和炮管标记是两套指标。"],
+        ["payload.getGlobalRating · wtr · wtrInfo", "PR、WTR 和客户端可用的评级细节。playerMeta、clanInfo、accountStats 还可能包含个人、军团和资产信息。"]
+      ],
+      "example": {"region":"CN","accountId":"10001","payload":{"getRandomStats":{"getBattlesCount":80,"getVehicles":{"17":[40,22,24000]}},"vehiclesMeta":{"17":{"userName":"示例战车","level":8}}}}
+    },
+    {
+      "title": "月度战斗流水",
+      "file": "battles/YYYY-MM.jsonl",
+      "intro": "按北京时间分月的 JSON Lines 文本，每行是一个独立对象。逐行解析，不带外层数组。按账号和战斗 ID 去重后再统计。下面只展示一行。",
+      "fields": [
+        ["region · accountId · arenaUniqueID", "区服、账号和战斗 ID。长 ID 全程用字符串保存，先转浮点数再转回字符串可能丢失末位。"],
+        ["battleTime · duration · lifeTime", "战斗时间通常为 Unix 秒，另两个整数表示整场时长与个人存活秒数。按战斗时间排序，补录顺序可能不同。"],
+        ["typeCompDescr · arenaTypeID · bonusType · team", "车辆编号、战场编号、战斗队列和己方队号。队列与地图玩法分开记录。"],
+        ["result · win · survived", "result 取 win、draw 或 loss。后两个为布尔值，分别表示获胜和存活。win 为 false 时仍需用 result 区分平负。"],
+        ["damageDealt · damageAssisted · damageBlockedByArmor · damageReceived", "直接伤害、协助合计、装甲阻挡和承受伤害。本站流水标伤为直接伤害加协助合计，不能直接当作炮管标记门槛。"],
+        ["kills · spotted · xp", "整数，分别为击毁数、点亮敌人数与结算经验。"],
+        ["credits · creditsExpense · netCredits", "银币毛收入、支出与净收益。净收益可为负，优先用记录值。repairCost、ammoCost、equipCost、directiveCost 为费用分项。"],
+        ["globalRating · wtr · globalRatingDelta · wtrDelta", "可选的战后 PR、WTR 与变化量。ratingCapturedAt 记录采集时间，ratingScope 为 batch 时多场共享一次快照。"],
+        ["source · schemaVersion · gameVersion", "采集来源及结构、游戏版本。live_result 为实时结算，replay 为录像，缓存或历史补录可能缺少当时的评级。"]
+      ],
+      "example": {"region":"CN","accountId":"10001","arenaUniqueID":"9007199254740993","battleTime":1796126400,"typeCompDescr":17,"result":"win","damageDealt":1500,"damageAssisted":320,"credits":42000,"creditsExpense":12000,"netCredits":30000}
+    },
+    {
+      "title": "单场完整结算",
+      "file": "raw/<arenaUniqueID>.json",
+      "intro": "一个 JSON 对象，保留客户端结算明细。文件名对应流水里的战斗 ID。先核对战斗，再用车辆记录中的 accountDBID 查玩家，避免把战场实体编号当作账号。",
+      "fields": [
+        ["arenaUniqueID · common", "战斗 ID 与公共信息对象。common 内的 arenaTypeID、bonusType、duration、winnerTeam、finishReason 表示战场、队列、时长、获胜队伍与结束原因。"],
+        ["players[账号 ID]", "玩家对象，含 name、team、clanAbbrev 等。比较 team 区分阵营，不能按列表顺序判断敌我。"],
+        ["vehicles[实体 ID]", "通常是车辆结算数组，也可能是单个对象。逐条用 accountDBID 关联玩家，用 typeCompDescr 查车辆。复活模式可能有多条记录。"],
+        ["personal[车辆键] · personal.avatar", "本人车辆和账号结算。按 accountDBID 与 typeCompDescr 核对本人车辆。details 可能包含对其他实体的交互明细。"],
+        ["damageAssistedRadio · damageAssistedTrack · damageAssistedStun", "车辆记录中的点亮、断带和眩晕协助伤害。capturePoints 与 droppedCapturePoints 分别是占领点和防守点。"],
+        ["damageRating · movingAvgDamage · marksOnGun", "本人车辆可能记录伤害评级、移动平均伤害和已获炮管标记数。评级会变化，已获标记数无法反推出当前门槛。"],
+        ["avatars", "角色层面的额外结算信息，字段与索引随客户端和模式变化。缺少单场文件时仍可用月度流水分析本人战绩。"]
+      ],
+      "example": {"arenaUniqueID":"9007199254740993","common":{"winnerTeam":1,"duration":420},"players":{"10001":{"name":"示例车长","team":1}},"vehicles":{"501":[{"accountDBID":10001,"typeCompDescr":17,"damageDealt":1500}]},"personal":{"17":{"accountDBID":10001,"typeCompDescr":17,"damageRating":64,"movingAvgDamage":1800}}}
+    }
+  ],
   "privacy": "插件设置和凭证单独保存在 %LOCALAPPDATA%\\bklab_wot_stats\\CN\\config.json，不需要导入或分享。简报脱敏只影响 AGENTS.md，其他文件仍可能包含账号、昵称和资产。交给第三方 AI 前请检查文件内容和授权范围。"
 }

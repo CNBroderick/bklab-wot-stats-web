@@ -1,4 +1,4 @@
-import { createApp } from 'vue'
+import { createApp, type Component } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router'
 import ui from '@nuxt/ui/vue-plugin'
@@ -6,8 +6,13 @@ import app from './app.vue'
 import { update_metadata } from './app/seo'
 import local_files from './pages/local-files.vue'
 import plugin_guide from './pages/plugin-guide.vue'
+import cloud_panel from './pages/cloud-panel.vue'
 import dashboard from './pages/dashboard.vue'
 import plugin_history from './pages/plugin-history.vue'
+import status_page from './pages/status.vue'
+import marks from './pages/marks.vue'
+import rankings from './pages/rankings.vue'
+import players from './pages/players.vue'
 import feedback_square from './pages/feedback-square.vue'
 import './app/styles/main.css'
 
@@ -16,12 +21,24 @@ take_ticket()
 if (online && /^#\/(overview|vehicles|maps|records|economy|import|battle\/\d+)(\?|$)/.test(location.hash)) {
   history.replaceState(null, '', location.hash.slice(1))
 }
+const workspace: Record<string, Component> = online
+  ? { default: dashboard, cloud: cloud_panel }
+  : { default: dashboard }
 const router = createRouter({
   history: online ? createWebHistory() : createWebHashHistory(),
   routes: [
-    online ? { path: '/', component: dashboard } : { path: '/', redirect: '/overview' },
+    online ? { path: '/', components: workspace } : { path: '/', redirect: '/overview' },
     ...(online
       ? [
+          {
+            path: '/players/:player_id?',
+            name: 'players',
+            components: { default: players, cloud: cloud_panel },
+          },
+          { path: '/status', component: status_page },
+          { path: '/marks', component: marks },
+          { path: '/rankings', component: rankings },
+          { path: '/login', components: { cloud: cloud_panel } },
           { path: '/local-files', component: local_files },
           { path: '/plugin', component: plugin_guide },
           { path: '/changelog', component: plugin_history },
@@ -30,7 +47,7 @@ const router = createRouter({
       : []),
     ...['overview', 'vehicles', 'maps', 'records', 'economy', 'import', 'battle/:id'].map((path) => ({
       path: '/' + path,
-      component: dashboard,
+      components: workspace,
     })),
     { path: '/:pathMatch(.*)*', redirect: '/overview' },
   ],

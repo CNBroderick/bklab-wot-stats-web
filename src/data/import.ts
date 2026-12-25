@@ -179,7 +179,12 @@ export async function read_detail(data: Dataset, id: string) {
   const row = data.battles.get(id)
   if (!row) throw Error('找不到战斗')
   const file = data.raw.get(id)
-  if (!file) return { row, players: [], notice: '未导入对应的原始结算，仅显示战斗摘要。' }
+  if (!file)
+    return {
+      row,
+      players: [],
+      notice: '未导入对应的原始结算，仅显示战斗摘要。',
+    }
   try {
     const text = await json_text(file)
     const raw = parse(text)
@@ -189,7 +194,12 @@ export async function read_detail(data: Dataset, id: string) {
     try {
       players = settlement(raw)
     } catch {
-      return { row, raw_text: text, players: [], notice: '结算缺少完整队伍数据，可查看原始 JSON。' }
+      return {
+        row,
+        raw_text: text,
+        players: [],
+        notice: '结算缺少完整队伍数据，可查看原始 JSON。',
+      }
     }
     const sources = player_sources(
       text,
@@ -207,3 +217,55 @@ export async function read_detail(data: Dataset, id: string) {
   }
 }
 export type Detail = Awaited<ReturnType<typeof read_detail>>
+
+type MarkSample = { rating: number; damage: number; time: number }
+export function mark_range(samples: MarkSample[], target: number) {
+  const below = samples.filter((s) => s.rating >= target - 3 && s.rating < target)
+  const above = samples.filter((s) => s.rating >= target && s.rating <= target + 3)
+  if (!below.length || !above.length) return '样本不足'
+  const low = Math.max(...below.map((s) => s.damage))
+  const high = Math.min(...above.map((s) => s.damage))
+  return low >= high ? '样本冲突' : low + ' – ' + high
+}
+export async function read_marks(data: Dataset) {
+  const groups = new Map<string, MarkSample[]>()
+  const end = [...data.battles.values()].reduce((date, b) => (date > b.date ? date : b.date), '')
+  if (!end) return {}
+  const start = new Date(Date.parse(end) - 13 * 86400000).toISOString().slice(0, 10)
+  for (const [id, file] of data.raw) {
+    const b = data.battles.get(id)
+    if (!b || b.mode !== '1' || b.date < start) continue
+    try {
+      const raw = parse(await json_text(file))
+      const account = b.account.split('/')[1]
+      if (
+        valid_id(raw.arenaUniqueID) !== id ||
+        (raw.accountId != null && valid_id(raw.accountId) !== account)
+      )
+        continue
+      for (const v of Object.values<any>(raw.personal)) {
+        if (valid_id(v?.accountDBID) !== account || valid_id(v.typeCompDescr) !== b.vehicle) continue
+        const rating = numeric(v.damageRating),
+          damage = numeric(v.movingAvgDamage)
+        if (rating == null || rating <= 0 || rating > 100 || damage == null || damage <= 0) continue
+        const list = groups.get(b.vehicle) ?? []
+        list.push({ rating, damage, time: b.time })
+        groups.set(b.vehicle, list)
+        break
+      }
+    } catch {
+      continue
+    }
+  }
+  return Object.fromEntries(
+    [...groups].map(([id, list]) => [
+      id,
+      {
+        count: list.length,
+        latest: list.reduce((a, b) => a.time > b.time ? a : b),
+        ranges: [65, 85, 95].map((target) => mark_range(list, target)),
+      },
+    ]),
+  )
+}
+export type Marks = Awaited<ReturnType<typeof read_marks>>

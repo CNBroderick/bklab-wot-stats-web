@@ -2,6 +2,12 @@
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import {
+  Search as SearchIcon,
+  Trophy,
+  Target,
+  LogIn,
+  BookOpen,
+  House,
   MessageSquarePlus,
   LayoutDashboard,
   Coins,
@@ -21,9 +27,7 @@ import {
 } from 'lucide-vue-next'
 import { use_stats } from './app/store'
 import armor_art from './shared/ui/armor-art.vue'
-import site_stats from './shared/ui/site-stats.vue'
 import plugin_install from './shared/ui/plugin-install.vue'
-import cloud_panel from './pages/cloud-panel.vue'
 import { online } from './data/cloud'
 if (!online) document.title = '履迹 · 离线版'
 const light = ref(matchMedia('(prefers-color-scheme: light)').matches)
@@ -55,12 +59,29 @@ const links = [
   ['maps', '地图统计', MapPinned],
   ['import', '本地导入', FolderOpen],
 ] as const
+const signed_in = ref(false)
+const session_ready = ref(false)
+const players = computed(() => route.name === 'players')
+const login_target = computed(() =>
+  players.value
+    ? {
+        path: '/login',
+        query: { players: String(route.params.player_id || ''), q: String(route.query.q || '') },
+      }
+    : '/login',
+)
+const login = computed(() => route.path === '/login')
+const welcome = computed(() => online && !store.account)
 const feedback = computed(() => online && route.path.startsWith('/feedback'))
 const public_page = computed(
-  () => feedback.value || (online && ['/changelog', '/plugin', '/local-files'].includes(route.path)),
+  () =>
+    players.value ||
+    feedback.value ||
+    (online && ['/changelog', '/plugin', '/local-files', '/status', '/marks', '/rankings'].includes(route.path)),
 )
 const importing = computed(
-  () => !public_page.value && (route.path === '/' || !store.account || route.path === '/import'),
+  () =>
+    !login.value && !public_page.value && (route.path === '/' || !store.account || route.path === '/import'),
 )
 const default_path = String.raw`%USERPROFILE%\Documents\坦克世界战绩`
 const copy_label = ref('复制路径')
@@ -97,20 +118,31 @@ function drop(e: DragEvent) {
           履迹<small>{{ online ? 'WOT STATS' : '离线版' }}</small>
         </div>
       </div>
-      <nav :class="{ online }">
+      <nav :class="{ online, welcome }" aria-label="主导航">
+        <router-link v-if="welcome" to="/" :class="{ active: route.path === '/' }"><house />首页</router-link>
         <template v-for="[path, label, icon] in links" :key="path">
           <router-link
             v-if="store.account || path === 'import'"
             :class="{
-              active: importing
-                ? path === 'import'
-                : route.path === '/' + path || (route.params.id && path === 'records'),
+              active:
+                route.path !== '/' && importing
+                  ? path === 'import'
+                  : route.path === '/' + path || (route.params.id && path === 'records'),
             }"
-            :to="{ path: '/' + path, query: route.query }"
+            :to="{ path: '/' + path, query: public_page || login ? {} : route.query }"
             ><component :is="icon" />{{ label }}</router-link
           >
-          <span v-else title="请先导入战绩"><component :is="icon" />{{ label }}</span>
+          <span v-else-if="!online" title="请先导入战绩"><component :is="icon" />{{ label }}</span>
         </template>
+        <router-link v-if="welcome" to="/local-files" :class="{ active: route.path === '/local-files' }"
+          ><book-open />目录说明</router-link
+        >
+        <router-link v-if="online" to="/rankings" :class="{ active: route.path === '/rankings' }"
+          ><trophy />单场榜</router-link
+        >
+        <router-link v-if="online" to="/marks" :class="{ active: route.path === '/marks' }"
+          ><target />环线推测</router-link
+        >
         <router-link v-if="online" to="/feedback" :class="{ active: feedback }"
           ><message-square-plus />建议广场</router-link
         >
@@ -121,21 +153,43 @@ function drop(e: DragEvent) {
             ? '履迹 · 战绩助手'
             : feedback
               ? '公开建议 · 匿名提交'
-              : '本地处理 · 无需登录'
+              : ['/status', '/marks', '/rankings'].includes(route.path)
+                ? '全站榜单 · 北京时间'
+                : players || login || store.cloud_id
+                  ? '云端战绩'
+                  : '本地处理 · 无需登录'
         }}
       </div>
     </aside>
     <main>
       <header>
         <span><hard-drive /> 坦克世界 <i>/</i> 360 国服</span>
-        <component v-if="online" :is="plugin_install" />
-        <a v-if="online" class="status" href="/offline.html" download="wot-stats.html">下载离线版</a>
-        <span v-else class="status"><wifi-off /> 离线模式 · UTC+08:00</span>
-        <button class="theme-toggle" @click="toggle_theme" :aria-label="light ? '切换至暗色' : '切换至亮色'">
+        <router-link
+          v-if="online && !login"
+          class="player-link"
+          to="/players"
+          aria-label="搜索账号"
+          title="搜索账号"
+          ><search-icon /><span>搜索账号</span></router-link
+        >
+        <component v-if="online && !login" :is="plugin_install" />
+        <span v-else-if="!online" class="status"><wifi-off /> 离线模式 · UTC+08:00</span>
+        <button
+          class="theme-toggle"
+          :class="{ standalone: login }"
+          @click="toggle_theme"
+          :aria-label="light ? '切换至暗色' : '切换至亮色'"
+        >
           <moon v-if="light" /><sun v-else />{{ light ? '暗色' : '亮色' }}
         </button>
+        <router-link v-if="online && !login && !signed_in" class="login-link" :to="login_target">
+          <log-in />邮箱登录
+        </router-link>
+        <router-link v-if="players && signed_in && !store.account" class="login-link" to="/overview"
+          >我的战绩</router-link
+        >
         <select
-          v-if="store.accounts.length > 1"
+          v-if="!login && store.accounts.length > 1"
           aria-label="选择账号"
           :value="store.account?.key"
           @change="store.switch_to(($event.target as HTMLSelectElement).value)"
@@ -144,17 +198,27 @@ function drop(e: DragEvent) {
             {{ a.key }}
           </option>
         </select>
-        <button v-if="store.account" aria-label="清空本次数据" title="清空本次数据" @click="store.clear">
+        <button
+          v-if="store.account && !login"
+          aria-label="清空本次数据"
+          title="清空本次数据"
+          @click="store.clear"
+        >
           <trash-2 />
         </button>
       </header>
       <div class="content">
-        <component v-if="online && !public_page" :is="cloud_panel" />
+        <router-view
+          v-if="online"
+          name="cloud"
+          @ready="session_ready = $event"
+          @session="signed_in = $event"
+        />
         <div v-if="store.error && !public_page" class="alert" role="alert">
           {{ store.error }} <button @click="store.error = ''">关闭</button>
         </div>
         <div v-if="importing" class="landing">
-          <div class="hero">
+          <div v-if="!online || route.path !== '/import'" class="hero">
             <component :is="armor_art" />
             <div class="intro">
               <div class="eyebrow">战绩分析中心</div>
@@ -191,13 +255,17 @@ function drop(e: DragEvent) {
             </div>
           </div>
         </div>
-        <router-view v-else />
+        <router-view v-else-if="players" :signed_in="signed_in" :ready="session_ready" />
+        <router-view v-else-if="!login" />
         <footer v-if="online">
-          <component :is="site_stats" />
-          <div class="actions" style="margin-top: 14px; flex-wrap: wrap; color: var(--mute); font-size: 13px">
+          <div class="footer-links">
             <router-link to="/">履迹首页</router-link>
             <router-link to="/plugin">插件安装指南</router-link>
             <router-link to="/local-files">本地战绩目录</router-link>
+            <router-link to="/status">平台状态</router-link>
+          </div>
+          <div class="footer-links">
+            <a href="https://wot.ouj.com/hezi/index.html" target="_blank" rel="noopener noreferrer">偶游坦克世界盒子</a>
             <a
               href="https://github.com/CNBroderick/bklab-wot-stats-web"
               target="_blank"
@@ -210,6 +278,7 @@ function drop(e: DragEvent) {
               rel="noopener noreferrer"
               >插件 GitHub</a
             >
+            <a href="https://ly.run" target="_blank" rel="noopener noreferrer">Broderick Labs</a>
           </div>
         </footer>
       </div>

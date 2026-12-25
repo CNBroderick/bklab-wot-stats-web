@@ -1,6 +1,6 @@
 import { map_name } from '../domain/map-names'
 import { classify_vehicle, vehicle_name } from '../domain/catalog'
-import { read_files, read_detail, type Dataset } from '../data/import'
+import { read_marks, read_files, read_detail, type Dataset } from '../data/import'
 import { query, type Filters } from '../domain/battle'
 export function describe(key: string, data: Dataset) {
   const rows = [...data.battles.values()]
@@ -42,6 +42,10 @@ self.onmessage = async ({ data }) => {
       })
     } else {
       const dataset = accounts.get(data.key)!
+      if (data.marks) {
+        self.postMessage({ marks: await read_marks(dataset), key: data.key })
+        return
+      }
       if (data.raw && dataset.battles.has(data.id)) dataset.raw.set(data.id, data.raw)
       const filters: Filters = data.filters
       const report = query([...dataset.battles.values()], filters, dataset.meta)
@@ -49,6 +53,9 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ report, detail, seq: data.seq })
     }
   } catch (e) {
-    self.postMessage({ error: e instanceof Error ? e.message : '读取失败', seq: data.seq })
+    self.postMessage({
+      error: e instanceof Error ? e.message : '读取失败',
+      seq: data.seq,
+    })
   }
 }

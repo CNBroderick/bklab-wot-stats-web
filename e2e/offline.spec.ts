@@ -19,6 +19,12 @@ for (const width of [1440, 390]) {
     await expect(page.locator('.career')).toContainText('55.00%')
     await expect(page.locator('.summary').first()).toContainText('33.33%')
     await expect(page.locator('canvas')).toBeVisible()
+    const rates = page.locator('.split button strong')
+    await expect(rates.first()).toBeVisible()
+    expect(await rates.evaluateAll(nodes => nodes.every(node =>
+      node.clientHeight <= Math.ceil(parseFloat(getComputedStyle(node).lineHeight)) &&
+      node.scrollWidth <= node.clientWidth
+    ))).toBeTruthy()
     await expect(page.getByText(/当前范围暂无 PR/)).toBeVisible()
     await page.screenshot({ path: meta.outputPath('overview.png'), fullPage: true })
     await page.getByText('车辆库', { exact: true }).click()
@@ -172,7 +178,7 @@ test('亮色、趋势范围、收支排序', async ({ page }, meta) => {
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.getByText('体验示例战绩').click()
-  await page.getByText('近 7 天', { exact: true }).click()
+  await page.getByRole('button', { name: '近 7 天', exact: true }).click()
   await expect(page.locator('.chart-range')).toContainText('2026-11-18 至 2026-11-24')
   await page.getByLabel('趋势指标').selectOption('每日净收益')
   await page.locator('.interval button').last().click()
@@ -251,4 +257,29 @@ test('地图筛选、排序、流水和详情', async ({ page }, meta) => {
   await page.getByText('地图统计', { exact: true }).click()
   await expect(page.locator('.map-row')).toHaveCount(9)
   await page.screenshot({ path: meta.outputPath('maps.png'), fullPage: true })
+})
+
+test('车辆库按需读取本地结算，展示评级与一环估算', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const rows = ['101', '102'].map((id, i) => ({
+    arenaUniqueID: id, accountId: '900001', battleTime: 1766220000 + i * 600,
+    typeCompDescr: 17, bonusType: 1, result: 'win',
+  }))
+  await page.locator('input[type=file]:not([webkitdirectory])').setInputFiles([
+    { name: '2025-12.jsonl', mimeType: 'application/json',
+      buffer: Buffer.from(rows.map(row => JSON.stringify(row)).join('\n')) },
+    ...rows.map(({ arenaUniqueID }, i) => ({
+      name: arenaUniqueID + '.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ arenaUniqueID, personal: {
+        17: { accountDBID: 900001, typeCompDescr: 17, damageRating: 64 + i, movingAvgDamage: 1800 + i * 50 },
+      } })),
+    })),
+  ])
+  await expect(page.getByRole('heading', { name: '近期表现对比' })).toBeVisible()
+  await page.getByText('车辆库', { exact: true }).click()
+  await page.getByRole('button', { name: '分析本地结算' }).click()
+  await expect(page.locator('.marks tbody')).toContainText('1800 – 1850')
+  await expect(page.locator('.marks tbody')).toContainText('65%')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })

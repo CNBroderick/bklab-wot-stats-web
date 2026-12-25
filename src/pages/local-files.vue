@@ -29,6 +29,20 @@ import guide from '../data/local-files.json'
     </section>
     <h2>如何读懂单场流水？</h2>
     <p>{{ guide.fields }}</p>
+    <h2>四种战绩文件的数据结构</h2>
+    <p>{{ guide.reading }}</p>
+    <details v-for="format in guide.formats" :key="format.file">
+      <summary>{{ format.title }} · <code>{{ format.file }}</code></summary>
+      <p>{{ format.intro }}</p>
+      <dl>
+        <div v-for="[field, meaning] in format.fields" :key="field">
+          <dt><code>{{ field }}</code></dt>
+          <dd>{{ meaning }}</dd>
+        </div>
+      </dl>
+      <h3>结构示例</h3>
+      <pre><code>{{ JSON.stringify(format.example, null, format.file.endsWith('.jsonl') ? 0 : 2) }}</code></pre>
+    </details>
     <h2>哪些文件不宜分享？</h2>
     <p>{{ guide.privacy }}</p>
   </article>
@@ -65,6 +79,23 @@ dd {
 p {
   margin: 12px 0;
 }
+details {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+summary {
+  color: var(--gold);
+  cursor: pointer;
+  font-weight: 600;
+}
+h3 { margin: 14px 0 6px }
+pre {
+  background: var(--panel);
+  padding: 16px;
+  white-space: pre-wrap;
+  border-radius: 10px;
+}
+dl div > * { min-width: 0 }
 .tree,
 dl {
   border: 1px solid var(--line);

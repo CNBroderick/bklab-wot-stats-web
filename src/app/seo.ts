@@ -12,7 +12,13 @@ export function update_metadata(path: string) {
     el.textContent = text
     document.head.append(el)
   }
-  document.title = page?.title ?? '履迹 · 战绩工作区'
+  document.title =
+    page?.title ??
+    (path.startsWith('/players')
+      ? '账号查询 · 履迹'
+      : path === '/login'
+        ? '云端登录 · 履迹'
+        : '履迹 · 战绩工作区')
   if (!page) {
     insert('meta', { name: 'robots', content: 'noindex, nofollow, noarchive' })
     return

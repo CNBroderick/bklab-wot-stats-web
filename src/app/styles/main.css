@@ -526,8 +526,8 @@ td:first-child {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
   }
-  nav.online {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+  nav.online:not(.welcome) {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
   }
   nav > * {
     padding: 14px 0;
@@ -959,13 +959,10 @@ td:first-child {
     grid-column: span 2;
   }
 }
-@media (max-width: 400px) {
+@media (max-width: 480px) {
   nav > * {
     font-size: 11px;
   }
-}
-header:has(.plugin-links) .status {
-  margin-left: 4px;
 }
 header:has(.plugin-links) {
   height: auto;
@@ -973,17 +970,11 @@ header:has(.plugin-links) {
   flex-wrap: wrap;
   padding-block: 8px;
 }
-@media (max-width: 1160px) {
-  header:has(.plugin-links) {
-    height: auto;
-    min-height: 54px;
-    flex-wrap: wrap;
-    padding-block: 8px;
-    justify-content: space-between;
-  }
-  header:has(.plugin-links) > span:first-child {
-    display: none;
-  }
+@media (max-width: 950px) {
+  header:has(.plugin-links) { min-height: 54px }
+}
+@media (max-width: 640px) {
+  header:has(.plugin-links) > span:first-child { display: none }
 }
 
 .guide-entry { display:inline-block; margin-top:12px; font-size:14px; font-weight:600; color:var(--gold) }
@@ -994,3 +985,62 @@ header:has(.plugin-links) {
 .prerender h2 { margin-top:16px }
 .prerender article { border-bottom:1px solid var(--line); padding:16px 0 }
 .prerender code { overflow-wrap:anywhere }
+
+.theme-toggle.standalone { margin-left: auto }
+nav.welcome {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.login-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  border-radius: 6px;
+}
+footer {
+  margin-top: 32px;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.footer-links + .footer-links { margin-top: 8px }
+.footer-links a { white-space: nowrap }
+.footer-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px clamp(10px, 2vw, 18px);
+  color: var(--mute);
+  font-size: 13px;
+}
+@media (min-width: 951px) {
+  aside { overflow-y: auto }
+  nav.online a[href="/rankings"] { margin-top: 20px }
+}
+
+.player-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 14px;
+  padding: 7px;
+  border-radius: 6px;
+}
+.player-link.router-link-active { color: var(--gold) }
+@media (max-width: 640px) {
+  .player-link { order: 0; margin-left: 0 }
+  .player-link span { display: none }
+  header .plugin-links { order: -1 }
+}
+
+@media (max-width: 480px) {
+  nav.online:not(.welcome) {
+    display: flex;
+    overflow-x: auto;
+  }
+  nav.online:not(.welcome) > * { flex: 1 0 50px }
+}

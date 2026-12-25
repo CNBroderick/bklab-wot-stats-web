@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Account } from '../workers/stats'
-import type { Entry, Detail } from '../data/import'
+import type { Entry, Detail, Marks } from '../data/import'
 import type { Report } from '../domain/battle'
 import { dropped, selected } from '../data/drop'
 import { example } from '../data/demo'
@@ -26,6 +26,21 @@ export const use_stats = defineStore('stats', () => {
     pending: Worker | undefined,
     session = 0,
     seq = 0
+  const marks = shallowRef<Marks>()
+  const scanning = ref(false)
+  watch(
+    account,
+    () => {
+      marks.value = undefined
+      scanning.value = false
+    },
+    { flush: 'sync' },
+  )
+  function scan_marks() {
+    if (!worker || cloud_id.value || scanning.value) return
+    scanning.value = true
+    worker.postMessage({ key: key.value, marks: true })
+  }
   function cancel() {
     session++
     pending?.terminate()
@@ -49,7 +64,12 @@ export const use_stats = defineStore('stats', () => {
   function refresh() {
     if (!worker || !account.value) return
     detail.value = undefined
-    worker.postMessage({ key: key.value, filters: { ...route.query }, id: route.params.id, seq: ++seq })
+    worker.postMessage({
+      key: key.value,
+      filters: { ...route.query },
+      id: route.params.id,
+      seq: ++seq,
+    })
   }
   watch(() => route.fullPath, refresh)
   function switch_to(id: string) {
@@ -87,6 +107,13 @@ export const use_stats = defineStore('stats', () => {
       next.onerror = () => fail('解析线程启动失败，请重试')
       next.onmessage = ({ data }) => {
         if (next !== worker && next !== pending) return
+        if (data.marks) {
+          if (data.key === key.value) {
+            marks.value = data.marks
+            scanning.value = false
+          }
+          return
+        }
         if (data.progress) {
           progress.value = '已扫描 ' + data.progress + ' / ' + entries.length
           return
@@ -102,7 +129,7 @@ export const use_stats = defineStore('stats', () => {
           accounts.value = data.accounts
           info.value = data.info
           demo.value = source === 'demo'
-          if (owner && route.path !== '/import' && route.path !== '/') {
+          if (owner && !['/import', '/', '/login'].includes(route.path)) {
             key.value = accounts.value[0].key
             report.value = undefined
             detail.value = undefined
@@ -124,9 +151,18 @@ export const use_stats = defineStore('stats', () => {
   }
   return {
     cloud_id,
+    marks,
+    scanning,
+    scan_marks,
     attach_raw(file: File, id: string) {
       if (!cloud_id.value || route.params.id !== id) return
-      worker?.postMessage({ key: key.value, id, raw: file, filters: { ...route.query }, seq: ++seq })
+      worker?.postMessage({
+        key: key.value,
+        id,
+        raw: file,
+        filters: { ...route.query },
+        seq: ++seq,
+      })
     },
     accounts,
     account,

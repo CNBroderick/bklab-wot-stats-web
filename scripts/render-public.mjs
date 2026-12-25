@@ -33,6 +33,7 @@ const content = {
     '</p><p>自动保存每场战斗的结算和生涯档案。默认仅保存在本机，云端同步由你在游戏内开启。</p><h2>退出游戏后，任选一种方式安装</h2><p>手动安装时将 WOTMOD 放入游戏目录下的 mods/' +
     escape(release.wotVersion) +
     '/，无需解压，只保留一个版本。使用偶游坦克世界盒子时双击 WBP 安装，在工具的增强包管理中检查。</p>' +
+    link('https://wot.ouj.com/hezi/index.html', '下载盒子') +
     downloads +
     '<h2>如何查看第一场战绩？</h2><p>从车库通知打开数据目录，把账号文件夹拖到履迹首页。默认目录为 %USERPROFILE%&#92;Documents&#92;坦克世界战绩。</p>' +
     link('/local-files', '查看本地战绩目录与文件说明') +
@@ -58,7 +59,14 @@ const content = {
       .join('') +
     '<p>' +
     escape(guide.fields) +
-    '</p><p>' +
+    '</p><h2>四种战绩文件的数据结构</h2><p>' + escape(guide.reading) +
+    '</p>' + guide.formats.map(({ title, file, intro, fields, example }) =>
+      '<details><summary>' + escape(title) + ' · ' + escape(file) + '</summary><p>' + escape(intro) +
+      '</p><dl>' + fields.map(([name, meaning]) =>
+        '<dt>' + escape(name) + '</dt><dd>' + escape(meaning) + '</dd>').join('') +
+      '</dl><pre>' + escape(JSON.stringify(example, null, file.endsWith('.jsonl') ? 0 : 2)) + '</pre></details>'
+    ).join('') + '<h2>哪些文件不宜分享？</h2>' +
+    '<p>' +
     escape(guide.privacy) +
     '</p>',
   '/changelog':
@@ -83,6 +91,11 @@ const content = {
         )
       })
       .join(''),
+  '/status': '<h1>平台状态</h1><p>' + escape(pages['/status'].description) + '</p>',
+  '/marks': '<h1>一环、二环、三环标伤推测值</h1><p>' + escape(pages['/marks'].description) + '</p>',
+  '/rankings':
+    '<h1>单场战绩排行榜</h1><p>' + escape(pages['/rankings'].description) +
+    '</p><p>按北京时间统计已归档战斗，每场单独排名。仅公开账号显示昵称，所有账号的车辆名称均展示。启用 JavaScript 后可选择日期和指标。</p>',
   '/feedback':
     '<h1>履迹建议广场</h1><p>' +
     escape(pages['/feedback'].description) +

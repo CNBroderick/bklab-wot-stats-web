@@ -1,56 +1,28 @@
 <script setup lang="ts">
-import { Download } from 'lucide-vue-next'
+import { Download, Package, BookOpen, History, MonitorDown } from 'lucide-vue-next'
+import action_list from './action-list.vue'
 import release from '../../data/plugin-release.json'
 const { fileName: file_name, downloadUrl: url, version, wbp } = release
 </script>
 <template>
-  <div class="plugin-links">
-    <router-link class="version-link" to="/changelog" title="查看插件更新日志"
-      >插件 v{{ version }} · 更新日志</router-link
-    >
-    <a :href="url" :download="file_name"><download />下载插件</a>
-    <a :href="wbp.downloadUrl" :download="wbp.fileName" title="偶游坦克世界盒子增强包">下载 WBP</a>
-    <router-link to="/plugin">安装插件</router-link>
-  </div>
+  <component :is="action_list" class="plugin-links" label="下载与安装">
+    <template #icon><download /></template>
+    <a :href="url" :download="file_name"><download />下载插件 · WOTMOD</a>
+    <a :href="wbp.downloadUrl" :download="wbp.fileName"><package />下载 WBP · 偶游盒子</a>
+    <router-link to="/plugin"><book-open />安装插件</router-link>
+    <router-link class="version-link" to="/changelog"><history />插件 v{{ version }} · 更新日志</router-link>
+    <hr />
+    <a href="/offline.html" download="wot-stats.html"><monitor-down />下载离线版</a>
+  </component>
 </template>
 <style scoped>
-.plugin-links,
-a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .plugin-links {
+
   color: var(--gold);
-  font-size: 13px;
-  margin-left: auto;
-  white-space: nowrap;
-}
-.version-link {
-  padding: 3px 8px;
-  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--gold) 8%, transparent);
-}
-.plugin-links {
-  flex-wrap: wrap;
-}
-.plugin-links a {
-  gap: 4px;
-}
-.plugin-links :is(a, button):hover {
-  text-decoration: underline;
 }
 @media (max-width: 640px) {
   .plugin-links {
-    font-size: 12px;
-    gap: 6px;
-    justify-content: space-between;
-    width: 100%;
-    margin-left: 0;
-  }
-  .plugin-links svg {
-    display: none;
+    margin: 0 auto 0 0;
   }
 }
 </style>

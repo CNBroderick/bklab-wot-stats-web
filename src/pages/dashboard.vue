@@ -11,6 +11,7 @@ import { ArrowLeft, ChevronRight, RotateCcw, ArrowRight } from 'lucide-vue-next'
 import { use_stats } from '../app/store'
 import { local_time } from '../domain/battle'
 import { signed } from '../domain/battle'
+import performance_panel from '../shared/ui/performance-panel.vue'
 import rating_chart from '../shared/ui/rating-chart.vue'
 import trend_chart from '../shared/ui/trend-chart.vue'
 const store = use_stats(),
@@ -85,7 +86,12 @@ const vehicle_choices = computed(() =>
 )
 function set_vehicle(id: string, term: string) {
   router.replace({
-    query: { ...f.value, vehicle: id || undefined, vehicle_q: term || undefined, page: undefined },
+    query: {
+      ...f.value,
+      vehicle: id || undefined,
+      vehicle_q: term || undefined,
+      page: undefined,
+    },
   })
 }
 function set_wtr(event: Event) {
@@ -123,7 +129,10 @@ function browse(key: string, value: string) {
   })
 }
 function open(id: string) {
-  router.push({ path: '/battle/' + id, query: { ...f.value, from: route.path } })
+  router.push({
+    path: '/battle/' + id,
+    query: { ...f.value, from: route.path },
+  })
 }
 function back() {
   if (history.state?.back) router.back()
@@ -170,7 +179,10 @@ watch(d, () => {
 <template>
   <div class="heading">
     <div>
-      <div class="eyebrow">{{ store.demo ? '示例数据 · ' : '' }}{{ a.name || '本地账号' }} · {{ a.key }}</div>
+      <div class="eyebrow">
+        {{ store.demo ? '示例数据 · ' : '' }}{{ a.name || '本地账号' }} ·
+        {{ a.key }}
+      </div>
       <h1>{{ titles[route.path] || '单场结算' }}</h1>
     </div>
     <button v-if="route.params.id" class="secondary" @click="back"><arrow-left />返回</button>
@@ -193,8 +205,8 @@ watch(d, () => {
         <component v-if="d.raw_text" :is="battle_json" :raw_text="d.raw_text" :battle_id="d.row.id" />
         <p>
           {{ local_time(d.row.time) }} · {{ map_name(d.row.map) }}
-          <small v-if="d.row.arena_type_id">（原始 ID {{ d.row.arena_type_id }}）</small> ·
-          {{ mode_name(d.row.mode) }} ·
+          <small v-if="d.row.arena_type_id">（原始 ID {{ d.row.arena_type_id }}）</small>
+          · {{ mode_name(d.row.mode) }} ·
           {{ d.row.source || '来源未知' }}
         </p>
         <div class="summary">
@@ -283,25 +295,33 @@ watch(d, () => {
       <label
         >模式<select :value="f.mode || ''" @change="change('mode', $event)">
           <option value="">全部模式</option>
-          <option v-for="v in a.modes" :key="v" :value="v">{{ mode_name(v) }}</option>
+          <option v-for="v in a.modes" :key="v" :value="v">
+            {{ mode_name(v) }}
+          </option>
         </select></label
       >
       <label
         >车辆角色<select :value="f.role || ''" @change="change('role', $event)">
           <option value="">全部角色</option>
-          <option v-for="role in roles" :key="role" :value="role">{{ role_name(role) }}</option>
+          <option v-for="role in roles" :key="role" :value="role">
+            {{ role_name(role) }}
+          </option>
         </select></label
       >
       <label
         >车辆类型<select :value="f.kind || ''" @change="change('kind', $event)">
           <option value="">全部类型</option>
-          <option v-for="(name, id) in kinds" :key="id" :value="id">{{ name }}</option>
+          <option v-for="(name, id) in kinds" :key="id" :value="id">
+            {{ name }}
+          </option>
         </select></label
       >
       <label
         >车辆等级<select :value="f.tier || ''" @change="change('tier', $event)">
           <option value="">全部等级</option>
-          <option v-for="tier in tiers" :key="tier" :value="tier">{{ tier_label(tier) }}</option>
+          <option v-for="tier in tiers" :key="tier" :value="tier">
+            {{ tier_label(tier) }}
+          </option>
         </select></label
       >
       <component
@@ -314,7 +334,9 @@ watch(d, () => {
       <label
         >结果<select :value="f.result || ''" @change="change('result', $event)">
           <option value="">全部结果</option>
-          <option v-for="(name, id) in labels" :key="id" :value="id">{{ name }}</option>
+          <option v-for="(name, id) in labels" :key="id" :value="id">
+            {{ name }}
+          </option>
         </select></label
       >
       <label
@@ -337,9 +359,7 @@ watch(d, () => {
       <button class="secondary" @click="router.replace({ query: {} })"><rotate-ccw />重置</button>
     </section>
     <p v-if="!roles.some((v) => v !== 'unknown')">
-      {{
-        store.cloud_id ? '勾选「完整车辆档案」' : '导入 dossier_full.json'
-      }}
+      {{ store.cloud_id ? '勾选「完整车辆档案」' : '导入 dossier_full.json' }}
       可补充车辆角色、等级和类型。未确认的车辆单独列为未知。
     </p>
     <section v-if="overview" class="panel career">
@@ -415,6 +435,62 @@ watch(d, () => {
         </div>
         <p>{{ r.stats.wins }} 胜　{{ r.stats.draws }} 平　{{ r.stats.losses }} 负</p>
       </section>
+      <component :is="performance_panel"
+        v-if="overview || vehicles"
+        :report="r"
+        :meta="a.meta"
+        :overview="overview"
+        @pick="browse"
+      />
+      <section class="panel marks" v-if="vehicles">
+        <div class="row-title">
+          <h2>炮管标记 · 个人标伤推测值</h2>
+          <button
+            v-if="!store.cloud_id && !store.marks"
+            class="secondary"
+            :disabled="store.scanning"
+            @click="store.scan_marks"
+          >
+            {{ store.scanning ? '正在读取…' : '分析本地结算' }}
+          </button>
+        </div>
+        <p v-if="store.cloud_id">请在本地导入包含 raw 单场结算的账号目录进行估算。</p>
+        <p>
+          截至 {{ a.last }} 的 14
+          个自然日，按当前账号全部标准模式结算取样。筛选仅影响展示车辆。用目标评级上下各 3
+          个百分点内的个人移动平均伤害夹出参考范围，非国服官方门槛。
+        </p>
+        <p v-if="store.marks && !Object.keys(store.marks).length">
+          没有可用的伤害评级和移动平均伤害，请检查是否导入了对应的单场结算。
+        </p>
+        <div v-else-if="store.marks" style="overflow: auto">
+          <table style="width: 100%; white-space: nowrap; text-align: left">
+            <thead>
+              <tr>
+                <th>车辆</th>
+                <th>样本</th>
+                <th>最近评级</th>
+                <th>移动平均伤害</th>
+                <th>一环 65%</th>
+                <th>二环 85%</th>
+                <th>三环 95%</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="v in r.vehicles.filter((v) => store.marks?.[v.id])" :key="v.id">
+                <th>{{ vehicle(v.id) }}</th>
+                <td>{{ store.marks[v.id].count }}</td>
+                <td>{{ store.marks[v.id].latest.rating }}%</td>
+                <td>{{ fmt(store.marks[v.id].latest.damage) }}</td>
+                <td v-for="(range, index) in store.marks[v.id].ranges" :key="index">
+                  {{ range }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p>仅列出有样本的车辆。目标两侧缺记录或数据相互矛盾时不估算。</p>
+        </div>
+      </section>
       <section class="panel ledger">
         <div class="row-title">
           <h2>银币收支</h2>
@@ -469,7 +545,10 @@ watch(d, () => {
           {{ economy.discrepancies }} 场收入减支出与净额不符，已在流水中标记。
           <router-link
             v-if="f.income !== 'mismatch' || route.path !== '/records'"
-            :to="{ path: '/records', query: { ...f, income: 'mismatch', page: undefined } }"
+            :to="{
+              path: '/records',
+              query: { ...f, income: 'mismatch', page: undefined },
+            }"
             style="text-decoration: underline"
             >查看差异场次</router-link
           >
@@ -498,7 +577,9 @@ watch(d, () => {
         <div class="row-title" style="flex-wrap: wrap">
           <h2>车辆收益排行 · {{ ranking.length }} 辆</h2>
           <select aria-label="收益指标" :value="ranking_options[rank_index]" @change="change('rank', $event)">
-            <option v-for="label in ranking_options" :key="label">{{ label }}</option>
+            <option v-for="label in ranking_options" :key="label">
+              {{ label }}
+            </option>
           </select>
           <select aria-label="最低有效场次" :value="f.minimum || 1" @change="change('minimum', $event)">
             <option v-for="n in [1, 5, 10, 20, 50, 100]" :key="n" :value="n">至少 {{ n }} 场</option>
@@ -569,6 +650,8 @@ watch(d, () => {
             <option value="damage">平均伤害最高</option>
             <option value="assist">平均协助最高</option>
             <option value="points">平均标伤最高</option>
+            <option value="kills">场均击杀最高</option>
+            <option value="xp">平均经验最高</option>
             <option value="rate">胜率优先</option>
             <option value="mean">场均净收益最高</option>
             <option value="net">总净收益最高</option>
@@ -578,9 +661,9 @@ watch(d, () => {
           </select>
         </div>
         <div class="columns vehicle">
-          <span>车辆</span><span>场次</span><span>胜率</span><span>平均伤害</span><span>平均协助</span
-          ><span>平均标伤</span><span>场均收入</span><span>总净收益</span><span>场均净收益</span
-          ><span>收入 / 标伤</span><span>净收益 / 标伤</span>
+          <span>车辆</span><span>场次 / 击杀</span><span>胜率 / 经验</span><span>平均伤害</span
+          ><span>平均协助</span><span>平均标伤</span><span>场均收入</span><span>总净收益</span
+          ><span>场均净收益</span><span>收入 / 标伤</span><span>净收益 / 标伤</span>
         </div>
         <button class="list-row vehicle" v-for="v in r.vehicles" :key="v.id" @click="browse('vehicle', v.id)">
           <b
@@ -590,8 +673,13 @@ watch(d, () => {
               {{ role_name(a.meta[v.id].role) }}</small
             ></b
           >
-          <span>{{ v.count }} 场<small v-if="v.count < 20">样本少</small></span>
-          <span data-label="胜率">{{ pct(v.rate) }}</span>
+          <span
+            >{{ v.count }} 场<small>场均击杀 {{ fmt(v.kills.value) }}</small
+            ><small v-if="v.count < 20">样本少</small></span
+          >
+          <span data-label="胜率"
+            >{{ pct(v.rate) }}<small>平均经验 {{ fmt(v.xp.value) }}</small></span
+          >
           <span v-for="[key, label] in vehicle_metrics" :key="key" :data-label="label"
             >{{ fmt(v[key].value) }}<small v-if="v[key].n !== v.count">{{ v[key].n }} 场</small></span
           >
@@ -652,7 +740,8 @@ watch(d, () => {
             >{{ map_name(b.map) }}<small>{{ mode_name(b.mode) }}</small></span
           >
           <span data-label="伤害"
-            >{{ fmt(b.damage) }}<small>协助 {{ fmt(b.assist) }}</small></span
+            >{{ fmt(b.damage) }}<small>协助 {{ fmt(b.assist) }}</small
+            ><small>击杀 {{ fmt(b.kills) }}</small></span
           >
           <span data-label="标伤"
             >{{ fmt(b.points) }}<small>经验 {{ fmt(b.xp) }}</small></span
@@ -681,3 +770,12 @@ watch(d, () => {
     </template></template
   >
 </template>
+
+<style scoped>
+.marks :is(th, td) {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.marks thead { color: var(--gold) }
+.marks .row-title { flex-wrap: wrap }
+</style>

@@ -238,30 +238,57 @@ export function query(rows: Battle[], f: Filters, meta: ReadonlyMap<string, Vehi
       (f.income !== 'zero' || b.net === 0) &&
       (f.income !== 'mismatch' || b.discrepancy),
   )
+  // 近期窗口始终按战斗时间取样，与流水列表的展示排序互相独立。
+  filtered.sort((a, b) => b.time - a.time)
+  const latest = filtered[0]?.date
+  const periods = latest
+    ? [
+        ...[20, 50, 100]
+          .filter((n) => filtered.length >= n)
+          .map((n) => ({
+            label: '近 ' + n + ' 场',
+            ...aggregate(filtered.slice(0, n)),
+          })),
+        ...[1, 7, 30].map((n) => {
+          const start = new Date(Date.parse(latest) - (n - 1) * 86400000).toISOString().slice(0, 10)
+          return {
+            label: n === 1 ? '最近一天' : '近 ' + n + ' 天',
+            ...aggregate(filtered.filter((b) => b.date >= start)),
+          }
+        }),
+      ]
+    : []
   const sort = f.sort
-  filtered.sort((a, b) => {
-    if (sort === 'old') return a.time - b.time
-    if (sort === 'loss') return compare(a.net, b.net, true)
-    if (
-      sort === 'credits' ||
-      sort === 'expense' ||
-      sort === 'net' ||
-      sort === 'gross_rate' ||
-      sort === 'net_rate' ||
-      sort === 'damage' ||
-      sort === 'points'
-    ) {
-      return compare(a[sort], b[sort]) || b.time - a.time
-    }
-    return b.time - a.time
-  })
+  if (sort)
+    filtered.sort((a, b) => {
+      if (sort === 'old') return a.time - b.time
+      if (sort === 'loss') return compare(a.net, b.net, true)
+      if (
+        sort === 'credits' ||
+        sort === 'expense' ||
+        sort === 'net' ||
+        sort === 'gross_rate' ||
+        sort === 'net_rate' ||
+        sort === 'damage' ||
+        sort === 'points'
+      ) {
+        return compare(a[sort], b[sort]) || b.time - a.time
+      }
+      return b.time - a.time
+    })
   const page = Math.min(Math.max(1, Math.trunc(+f.page) || 1), Math.max(1, Math.ceil(filtered.length / 20)))
   function breakdown(key: 'map' | 'vehicle', order: string) {
     return group(filtered, key).sort((a, b) => {
       if (order === 'low_rate') return compare(a.rate, b.rate, true)
       if (order === 'survived') return compare(a.survived.value, b.survived.value)
       if (order === 'rate') return compare(a.rate, b.rate)
-      if (order === 'damage' || order === 'assist' || order === 'points')
+      if (
+        order === 'kills' ||
+        order === 'xp' ||
+        order === 'damage' ||
+        order === 'assist' ||
+        order === 'points'
+      )
         return compare(a[order].value, b[order].value)
       const left = a.economy,
         right = b.economy
@@ -274,6 +301,8 @@ export function query(rows: Battle[], f: Filters, meta: ReadonlyMap<string, Vehi
     })
   }
   return {
+    latest,
+    periods,
     stats: aggregate(filtered),
     ratings: rating_series(filtered),
     vehicles: breakdown('vehicle', f.order),

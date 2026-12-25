@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest'
 import { gzipSync } from 'node:zlib'
 import { normalize, query, settlement, local_time, timestamp } from '../src/domain/battle'
-import { read_files, read_detail, lines, classify } from '../src/data/import'
+import { read_marks, read_files, read_detail, lines, classify } from '../src/data/import'
 
 const row = {
   accountId: '100',
@@ -320,4 +320,29 @@ it('两份插件档案均可提供 WTR，精简快照优先', async () => {
   expect(account.latest_wtr).toBe(6002)
   expect(account.full_wtr).toBe(6001)
   expect(account.career.rating).toBe(9400)
+})
+
+it('标记仅使用本人同车近期结算，跨越目标才给出区间', async () => {
+  const samples = [[64, 1800], [66, 1850], [85, 2200], [94, 3000], [96, 2900], [84, 2100]]
+  const rows = samples.map((_, i) => ({
+    ...row, battleTime: Date.UTC(2026, 11, 6-i), arenaUniqueID: String(i + 1), typeCompDescr: 17, bonusType: 1,
+  }))
+  const files = samples.map(([damageRating, movingAvgDamage], i) =>
+    entry('raw/' + (i + 1) + '.json', {
+      arenaUniqueID: i + 1,
+      personal: { 17: { accountDBID: i === 5 ? 200 : 100, typeCompDescr: 17, damageRating, movingAvgDamage } },
+    }))
+  const data = await read_files([entry(month, rows.map(r => JSON.stringify(r)).join('\n')), ...files], ignore)
+  expect((await read_marks(data.accounts.get('CN/100')!))['17']).toEqual({
+    count: 5, latest: expect.objectContaining({ rating: 64, damage: 1800 }), ranges: ['1800 – 1850', '样本不足', '样本冲突'],
+  })
+})
+
+it('按伤害排序不改变近期时间窗口', () => {
+  const battles = Array.from({ length: 21 }, (_, i) => normalize({
+    ...row, battleTime: Date.UTC(2026, 10, i+1), damageDealt: i === 0 ? 999 : 10,
+  }))
+  const periods = query(battles, { sort: 'damage' }).periods
+  expect(periods.map(p => p.count)).toEqual([20, 1, 7, 21])
+  expect(periods[0].damage.value).toBe(10)
 })

@@ -53,7 +53,7 @@ const modes: Record<string, string> = {
 export function mode_name(id: string) {
   return id ? (modes[id] ?? '未知模式') + ' #' + id : '模式未知'
 }
-const roles: Record<string, string> = {
+export const roles: Record<string, string> = {
   role_HT_assault: '突击型重型坦克',
   role_HT_break: '突破型重型坦克',
   role_HT_universal: '全能型重型坦克',

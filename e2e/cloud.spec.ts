@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto'
 test('网站下载单文件，离线分析车辆收益并下钻', async ({ page }, meta) => {
   await page.goto('/')
   const event = page.waitForEvent('download')
+  await page.getByRole('button', { name: '下载与安装' }).click()
   await page.getByText('下载离线版').click()
   const file = await event
   expect(readFileSync(await file.path()).equals(readFileSync('dist/offline.html'))).toBeTruthy()
@@ -48,6 +49,7 @@ test('联调内存 API 的一次性票据、签名、归档缓存、刷新和退
   const accountId = '10001'
   await writeJson(storage, keys.ticket(sha256hex(ticket)), { accountId, expiresAt: Date.now() + 60000 })
   await writeJson(storage, keys.auth(accountId), { accountId, status: 'active' })
+  await writeJson(storage, keys.privacy(accountId), {accountId, visibility:'private'})
   await writeJson(storage, keys.index(accountId), {
     accountId,
     months: { '2026-11': {}, '2026-12': {}, '2026-10': {} },
@@ -138,13 +140,33 @@ test('联调内存 API 的一次性票据、签名、归档缓存、刷新和退
   await expect(page.getByLabel('完整车辆档案')).toBeChecked()
   await expect(page.getByText(/完整档案暂不可用/)).toHaveCount(0)
   expect(bundles).toBe(3)
+  await page.setViewportSize({ width: 375, height: 812 })
+  const account_actions = page.getByRole('button', { name: '账号管理' })
+  await expect(page.getByText('退出登录')).toBeHidden()
+  await account_actions.click()
+  await page.getByRole('link', {name:'我的账号主页'}).click()
+  await expect(page).toHaveURL(origin + '/players/10001')
+  await expect(page.locator('.directory article')).toContainText('云端测试车长')
+  await expect(page.locator('.directory article')).toContainText('仅自己可见')
+  await expect(page.getByText('复制主页链接')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.getByText('每日收支趋势')).toBeVisible()
+  await account_actions.click()
+  await page.screenshot({ path: test.info().outputPath('account-menu.png') })
+  await page.getByRole('button', { name: '绑定邮箱' }).click()
+  await expect(page.getByLabel('邮箱验证码')).toBeVisible()
+  await page.locator('.binding-title button').click()
+  await account_actions.click()
+  await page.getByRole('button', { name: '清除缓存' }).click()
+  await expect(page.getByText('已清除本机月份缓存')).toBeVisible()
+  await account_actions.click()
   await page.getByText('退出登录').click()
   await expect(page.getByText('邮箱登录')).toBeVisible()
   await expect(page.locator('.coverage')).toHaveCount(0)
 })
-test('兼容旧链接和默认导出路径', async ({ page }) => {
+test('兼容旧链接和默认导出路径', async ({ page, baseURL }) => {
   await page.goto('/#/overview')
-  await expect(page).toHaveURL(/4193\/overview$/)
+  await expect(page).toHaveURL(new URL('/overview', baseURL).href)
   await expect(page.locator('.local-path code')).toHaveText(String.raw`%USERPROFILE%\Documents\坦克世界战绩`)
 })
 test('官网安装器识别旧版并拒绝损坏的文件', async ({ page }) => {
@@ -159,6 +181,7 @@ test('官网安装器识别旧版并拒绝损坏的文件', async ({ page }) => 
   await page.route('https://wot-cdn.ly.run/**', (r) =>
     r.fulfill({ body: 'bad', headers: { 'access-control-allow-origin': '*' } }),
   )
+  await page.getByRole('button', { name: '下载与安装' }).click()
   await page.getByText('安装插件', { exact: true }).click()
   const install = page.getByText('选择目录安装', { exact: true })
   await install.click()
@@ -173,7 +196,7 @@ test('官网安装器识别旧版并拒绝损坏的文件', async ({ page }) => 
   await expect(page.locator('.guide')).toContainText('安装包校验失败')
 })
 
-test('未登录页脚展示全站汇总，支持失败重试、窄屏与跨日', async ({ page }) => {
+test('未登录从页脚进入平台状态查看全站汇总，支持失败重试、窄屏与跨日', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   let success = false
   await page.clock.install({ time: new Date('2026-12-24T15:58:00Z') })
@@ -194,6 +217,8 @@ test('未登录页脚展示全站汇总，支持失败重试、窄屏与跨日',
       : route.abort(),
   )
   await page.goto('/')
+  await expect(page.locator('footer')).not.toContainText('累计同步账号')
+  await page.locator('footer a[href="/status"]').click()
   const stats = page.getByRole('region', { name: '履迹全站统计' })
   await expect(stats).toContainText('统计刷新失败')
   success = true
@@ -216,7 +241,11 @@ test('偶游 WBP 顶栏与图文安装页指向同一版本，离线版不展示
     '.wbp'
   await page.goto('/')
   await expect(page.locator('.plugin-links').getByText('下载 WBP')).toHaveAttribute('href', url)
+  await page.getByRole('button', { name: '下载与安装' }).click()
   await page.getByText('安装插件', { exact: true }).click()
+  const box = 'https://wot.ouj.com/hezi/index.html'
+  await expect(page.locator('.guide').getByText('下载盒子')).toHaveAttribute('href', box)
+  await expect(page.locator('footer').getByText('偶游坦克世界盒子')).toHaveAttribute('href', box)
   await expect(page.locator('.guide').getByText(/下载 WBP/)).toHaveAttribute('href', url)
   await page.goto('/offline.html')
   await expect(page.getByText('本地战绩导入')).toBeVisible()
@@ -298,6 +327,7 @@ test('匿名建议广场：直达、签名、提交、分享、互动、隐私�
 test('插件更新日志可匿名直达，历史版本仅提供已发布的包', async ({ page }) => {
   const release = JSON.parse(readFileSync('src/data/plugin-release.json', 'utf8'))
   await page.goto('/')
+  await page.getByRole('button', { name: '下载与安装' }).click()
   const link = page.locator('.version-link')
   await expect(link).toContainText('插件 v' + release.version)
   await link.click()
@@ -336,7 +366,7 @@ test('旧统计兼容与今日无人参战时的平均场次', async ({ page }) 
       },
     }),
   )
-  await page.goto('/')
+  await page.goto('/status')
   await expect(stats.locator('b')).toHaveText(['3', '—', '—', '40', '0', '—'])
   upgraded = true
   await page.reload()
@@ -354,11 +384,73 @@ test('访问统计按小时累计，跨日与暂无数据不展示旧值', async
       traffic: { totalPv: 12345, totalUv: 6789, todayPv: 20, todayUv: 8, syncedAt: '2026-12-24T15:17:00.000Z' },
     },
   }))
-  await page.goto('/')
+  await page.goto('/status')
   const visits = page.getByRole('region', { name: '网站访问统计' })
   await expect(visits.locator('b')).toHaveText(['12,345', '6,789', '20', '8'])
   await expect(visits).toContainText('23:17')
   expect(await visits.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy()
   await page.clock.fastForward(180000)
   await expect(visits.locator('b')).toHaveText(['12,345', '6,789', '—', '—'])
+})
+
+test('邮箱登录独立展示，页脚保留实验室链接', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/')
+  await expect(page.getByLabel('邮箱验证码')).toHaveCount(0)
+  const labs = page.locator('footer a[href$="-plugin"] + a')
+  await expect(labs).toHaveText('Broderick Labs')
+  await expect(labs).toHaveAttribute('href', 'https://ly.run')
+  await page.getByRole('link', { name: '邮箱登录' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '邮箱登录' })).toBeVisible()
+  await expect(page.getByLabel('邮箱验证码')).toBeVisible()
+  await expect(page.getByLabel('动态口令')).toBeVisible()
+  await expect(page.getByText('体验示例战绩')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  await page.getByRole('link', { name: '本地导入', exact: true }).click()
+  await expect(page.getByText('体验示例战绩')).toBeVisible()
+  await expect(page.getByLabel('邮箱验证码')).toHaveCount(0)
+})
+
+test('访客查询昵称与 ID、直达主页、返回结果及不可见状态', async ({ page }, meta) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const identity = {accountId: '12345', playerName:'车长Alpha', visibility:'public', owner:false}
+  await page.route('https://wot-api.ly.run/v1/players**', async route => {
+    const params = new URL(route.request().url()).searchParams
+    const id = params.get('accountId')
+    const headers = { 'access-control-allow-origin': '*' }
+    if (id && id !== identity.accountId) return route.fulfill({status:404,headers,json:{error:{code:'PLAYER_NOT_FOUND',message:'账号不存在或当前不可见'}}})
+    const items = ['车长','12345'].includes(params.get('q') || '') ? [identity] : []
+    await route.fulfill({headers,json:id ? {player:{...identity,updatedAt:'2026-12-12T12:00:00Z',career:{
+      totalBattles:1000,wins:516,losses:470,draws:14,wtr:6789,damageDealt:1728000,damageAssisted:432100,frags:712,xp:654321,survivedBattles:312,
+    }}} : {items}})
+  })
+  await page.goto('/')
+  await page.getByRole('link',{name:'搜索账号'}).click()
+  const input = page.getByRole('searchbox')
+  await input.fill('车长')
+  await input.press('Enter')
+  await page.getByText('车长Alpha').click()
+  await expect(page.locator('.directory article')).toContainText('51.60%')
+  await expect(page.locator('.directory article')).toContainText('1,728')
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
+  await expect(page.locator('.directory article')).toContainText('6,789')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  await page.screenshot({ path: meta.outputPath('profile.png'), fullPage: true })
+  await page.getByText('返回搜索结果').click()
+  await expect(input).toHaveValue('车长')
+  await input.fill('12345')
+  await input.press('Enter')
+  await expect(page.locator('.result')).toContainText('车长Alpha')
+  await input.fill('不存在')
+  await input.press('Enter')
+  await expect(page.getByText(/未找到可见账号/)).toBeVisible()
+  await page.goto('/players/12345')
+  await expect(page.locator('.directory article')).toContainText('车长Alpha')
+  await page.goto('/players/54321')
+  await expect(page.getByText(/账号不存在或当前不可见/)).toBeVisible()
+  await expect(page.locator('.directory article')).toHaveCount(0)
+  await page.goto('/offline.html')
+  await expect(page.getByRole('link',{name:'搜索账号'})).toHaveCount(0)
 })

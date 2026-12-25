@@ -276,3 +276,22 @@ export async function list_months(id: string, signal: AbortSignal) {
     .sort()
     .reverse()
 }
+
+export async function lookup_players<T>(
+  params: Record<string, string>,
+  signed_in: boolean,
+  signal: AbortSignal,
+) {
+  if (signed_in) return call<T>('/v1/players', params, signal)
+  const response = await fetch('https://wot-api.ly.run/v1/players?' + new URLSearchParams(params), {
+    credentials: 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+  })
+  if (!response.ok) {
+    const result = await response.json()
+    throw new Failure(response.status, result.error?.code, result.error?.message || '查询暂不可用')
+  }
+  return response.json() as Promise<T>
+}
