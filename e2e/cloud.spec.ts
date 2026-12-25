@@ -185,6 +185,8 @@ test('未登录页脚展示全站汇总，支持失败重试、窄屏与跨日',
             totalUsers: 12,
             totalBattles: 3456,
             todayBattles: 7,
+            todayActiveUsers: 6,
+            todayBattleUsers: 4,
             statsDate: '2026-12-24',
             updatedAt: '2026-12-24T15:45:00.000Z',
           },
@@ -196,11 +198,11 @@ test('未登录页脚展示全站汇总，支持失败重试、窄屏与跨日',
   await expect(stats).toContainText('统计刷新失败')
   success = true
   await stats.getByText('重试').click()
-  await expect(stats.locator('b')).toHaveText(['12', '3,456', '7'])
+  await expect(stats.locator('b')).toHaveText(['12', '6', '4', '3,456', '7', '1.8'])
   await expect(stats).toContainText('23:45')
   expect(await stats.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
   await page.clock.fastForward(180000)
-  await expect(stats.locator('b')).toHaveText(['12', '3,456', '—'])
+  await expect(stats.locator('b')).toHaveText(['12', '—', '—', '3,456', '—', '—'])
   await expect(stats).toContainText('今日数据待归档')
 })
 
@@ -315,4 +317,28 @@ test('插件更新日志可匿名直达，历史版本仅提供已发布的包',
   }
   await page.goto('/offline.html')
   await expect(page.locator('.version-link')).toHaveCount(0)
+})
+
+test('旧统计兼容与今日无人参战时的平均场次', async ({ page }) => {
+  const stats = page.getByRole('region', { name: '履迹全站统计' })
+  await page.clock.setFixedTime(new Date('2026-12-25T04:00:00Z'))
+  let upgraded = false
+  await page.route('https://wot-cdn.ly.run/public/stats.json', (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: {
+        totalUsers: 3,
+        totalBattles: 40,
+        todayBattles: 0,
+        statsDate: '2026-12-25',
+        updatedAt: '2026-12-25T04:00:00.000Z',
+        ...(upgraded ? { todayActiveUsers: 1, todayBattleUsers: 0 } : {}),
+      },
+    }),
+  )
+  await page.goto('/')
+  await expect(stats.locator('b')).toHaveText(['3', '—', '—', '40', '0', '—'])
+  upgraded = true
+  await page.reload()
+  await expect(stats.locator('b')).toHaveText(['3', '1', '0', '40', '0', '—'])
 })

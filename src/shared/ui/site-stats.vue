@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { UsersRound, Swords, CalendarDays } from 'lucide-vue-next'
+import { UsersRound, Swords, CalendarDays, UserCheck, Crosshair, ChartColumn } from 'lucide-vue-next'
 import { z } from 'zod'
 const count = z.number().int().nonnegative().safe()
 const schema = z.object({
   totalUsers: count,
   totalBattles: count,
+  todayActiveUsers: count.optional(),
+  todayBattleUsers: count.optional(),
   todayBattles: count,
   statsDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   updatedAt: z.string().datetime(),
@@ -19,16 +21,23 @@ let timer: number
 let last_attempt = 0
 let request: AbortController | undefined
 const today = computed(() => new Date(now.value + 8 * 3600000).toISOString().slice(0, 10))
-const rows = computed(() => [
-  { title: '云端账号', value: stats.value?.totalUsers, unit: '个', icon: UsersRound },
-  { title: '累计战斗', value: stats.value?.totalBattles, unit: '场', icon: Swords },
-  {
-    title: '今日战斗',
-    value: stats.value?.statsDate === today.value ? stats.value.todayBattles : undefined,
-    unit: '场',
-    icon: CalendarDays,
-  },
-])
+const rows = computed(() => {
+  const current = stats.value?.statsDate === today.value ? stats.value : undefined
+  const players = current?.todayBattleUsers
+  return [
+    { title: '累计同步账号', value: stats.value?.totalUsers, unit: '个', icon: UsersRound },
+    { title: '今日活跃账号', value: current?.todayActiveUsers, unit: '个', icon: UserCheck },
+    { title: '今日参战账号', value: players, unit: '个', icon: Crosshair },
+    { title: '累计战斗', value: stats.value?.totalBattles, unit: '场', icon: Swords },
+    { title: '今日战斗', value: current?.todayBattles, unit: '场', icon: CalendarDays },
+    {
+      title: '今日平均场次',
+      value: current && players ? Number((current.todayBattles / players).toFixed(1)) : undefined,
+      unit: '场',
+      icon: ChartColumn,
+    },
+  ]
+})
 function beijing_time(ms: number) {
   return new Date(ms + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ')
 }
@@ -85,7 +94,8 @@ onUnmounted(() => {
       </div>
     </div>
     <div class="caption">
-      <span>仅统计已同步至履迹的游戏账号及已归档战斗，按北京时间（UTC+08:00）计日。</span>
+      <span>仅统计保有云端档案的游戏账号，按北京时间计日。今日同步档案或有今日归档战斗即算活跃，每个账号只计一次。</span>
+      <span>今日平均场次按参战账号计算，仅本地使用不计入统计。</span>
       <span v-if="stats">最近归档更新 {{ updated }}</span>
       <span>预计下次归档 {{ next_archive }}</span>
       <span>每 5 分钟检查一次，无新数据时保留上次更新时间。</span>
@@ -103,8 +113,8 @@ onUnmounted(() => {
 }
 .totals {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  max-width: 800px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  max-width: 1080px;
   margin: auto;
 }
 .metric {
@@ -145,6 +155,15 @@ onUnmounted(() => {
   color: var(--gold);
   text-decoration: underline;
 }
+@media (max-width: 1120px) {
+  .totals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 16px;
+  }
+  .metric:nth-child(4) {
+    border-left: none;
+  }
+}
 @media (max-width: 480px) {
   .metric {
     font-size: 12px;
@@ -153,7 +172,7 @@ onUnmounted(() => {
     gap: 3px;
   }
   .metric svg {
-    width: 14px;
+    display: none;
   }
 }
 </style>
