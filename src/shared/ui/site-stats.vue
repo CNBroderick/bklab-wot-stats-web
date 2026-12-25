@@ -1,9 +1,30 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { UsersRound, Swords, CalendarDays, UserCheck, Crosshair, ChartColumn } from 'lucide-vue-next'
+import {
+  UsersRound,
+  Swords,
+  CalendarDays,
+  UserCheck,
+  Crosshair,
+  ChartColumn,
+  Eye,
+  Users,
+  CalendarClock,
+  Clock,
+} from 'lucide-vue-next'
 import { z } from 'zod'
 const count = z.number().int().nonnegative().safe()
 const schema = z.object({
+  traffic: z
+    .object({
+      totalPv: count,
+      totalUv: count,
+      todayPv: count.nullable(),
+      todayUv: count.nullable(),
+      syncedAt: z.string().datetime(),
+    })
+    .optional()
+    .catch(undefined),
   totalUsers: count,
   totalBattles: count,
   todayActiveUsers: count.optional(),
@@ -36,6 +57,16 @@ const rows = computed(() => {
       unit: '场',
       icon: ChartColumn,
     },
+  ]
+})
+const traffic = computed(() => stats.value?.traffic)
+const visits = computed(() => {
+  const current = stats.value?.statsDate === today.value ? traffic.value : undefined
+  return [
+    { title: '累计访问量', value: traffic.value?.totalPv, icon: Eye },
+    { title: '累计访客时次', value: traffic.value?.totalUv, icon: Users },
+    { title: '今日访问量', value: current?.todayPv, icon: CalendarClock },
+    { title: '今日访客时次', value: current?.todayUv, icon: Clock },
   ]
 })
 function beijing_time(ms: number) {
@@ -94,7 +125,9 @@ onUnmounted(() => {
       </div>
     </div>
     <div class="caption">
-      <span>仅统计保有云端档案的游戏账号，按北京时间计日。今日同步档案或有今日归档战斗即算活跃，每个账号只计一次。</span>
+      <span
+        >仅统计保有云端档案的游戏账号，按北京时间计日。今日同步档案或有今日归档战斗即算活跃，每个账号只计一次。</span
+      >
       <span>今日平均场次按参战账号计算，仅本地使用不计入统计。</span>
       <span v-if="stats">最近归档更新 {{ updated }}</span>
       <span>预计下次归档 {{ next_archive }}</span>
@@ -103,6 +136,24 @@ onUnmounted(() => {
       <span v-else-if="!stats">正在读取全站统计…</span>
       <span v-else-if="stats.statsDate !== today">今日数据待归档</span>
     </div>
+    <section v-if="traffic" class="traffic" aria-label="网站访问统计">
+      <div class="totals">
+        <div v-for="row in visits" :key="row.title" class="metric">
+          <span><component :is="row.icon" />{{ row.title }}</span>
+          <div>
+            <b>{{ row.value?.toLocaleString('zh-CN') ?? '—' }}</b> 次
+          </div>
+        </div>
+      </div>
+      <div class="caption">
+        <span>官网访问量按页面浏览次数统计。访客每小时去重，同一访客跨小时会重复计入。</span>
+        <span
+          >DCDN 每小时同步，数据有延迟。最近同步
+          {{ beijing_time(Date.parse(traffic.syncedAt)) }}（北京时间）</span
+        >
+        <span v-if="visits.some((row) => row.value == null)">今日数据待返回</span>
+      </div>
+    </section>
   </section>
 </template>
 <style scoped>
@@ -173,6 +224,26 @@ onUnmounted(() => {
   }
   .metric svg {
     display: none;
+  }
+}
+.traffic {
+  max-width: 1080px;
+  margin: 18px auto 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.traffic .totals {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.traffic .metric + .metric {
+  border-left: 1px solid var(--line);
+}
+@media (max-width: 720px) {
+  .traffic .totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .traffic .metric:nth-child(3) {
+    border-left: none;
   }
 }
 </style>

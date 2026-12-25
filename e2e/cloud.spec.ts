@@ -342,3 +342,23 @@ test('旧统计兼容与今日无人参战时的平均场次', async ({ page }) 
   await page.reload()
   await expect(stats.locator('b')).toHaveText(['3', '1', '0', '40', '0', '—'])
 })
+
+test('访问统计按小时累计，跨日与暂无数据不展示旧值', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.clock.install({ time: new Date('2026-12-24T15:58:00Z') })
+  await page.route('https://wot-cdn.ly.run/public/stats.json', route => route.fulfill({
+    headers: { 'access-control-allow-origin': '*' },
+    json: {
+      totalUsers: 4, totalBattles: 20, todayBattles: 0,
+      statsDate: '2026-12-24', updatedAt: '2026-12-24T15:45:00.000Z',
+      traffic: { totalPv: 12345, totalUv: 6789, todayPv: 20, todayUv: 8, syncedAt: '2026-12-24T15:17:00.000Z' },
+    },
+  }))
+  await page.goto('/')
+  const visits = page.getByRole('region', { name: '网站访问统计' })
+  await expect(visits.locator('b')).toHaveText(['12,345', '6,789', '20', '8'])
+  await expect(visits).toContainText('23:17')
+  expect(await visits.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy()
+  await page.clock.fastForward(180000)
+  await expect(visits.locator('b')).toHaveText(['12,345', '6,789', '—', '—'])
+})
