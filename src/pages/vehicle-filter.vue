@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Download, Package } from 'lucide-vue-next'
+import pages from '../data/public-pages.json'
 import release from '../data/vehicle-filter-release.json'
 import screenshot from '../assets/guide/guide-vehicle-filter.png'
 const filters = [
@@ -30,6 +31,7 @@ const filters = [
       <p><b>直接安装</b>　把 WOTMOD 放入游戏目录的 <code>mods\{{ release.wotVersion }}\</code>，无需解压。</p>
       <p><b>偶游盒子</b>　双击 WBP，按提示安装，在「工具 → 增强包管理」确认启用。</p>
       <a :href="release.repoUrl" target="_blank" rel="noopener noreferrer">在 GitHub 查看源码 ↗</a>
+      <p><b>和《坦克筛选管理器》怎么选？</b>{{ pages['/vehicle-filter'].comparison }}</p>
     </div>
     <figure>
       <img :src="screenshot" alt="游戏实测，选中 IX 级和银币加成后，509 辆坦克中显示 46 辆" width="288" height="670" />

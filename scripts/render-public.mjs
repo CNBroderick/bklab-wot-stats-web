@@ -32,7 +32,8 @@ const content = {
     '</p><p>v' + escape(vehicle_filter.version) + ' · 国服 ' + escape(vehicle_filter.wotVersion) +
     '。退出游戏并移走旧版筛选插件，任选一种方式安装。将 WOTMOD 放入游戏 mods 对应版本目录，或使用偶游盒子打开 WBP。</p>' +
     link(vehicle_filter.downloadUrl, '下载 WOTMOD') + link(vehicle_filter.wbp.downloadUrl, '下载 WBP 增强包') +
-    link(vehicle_filter.repoUrl, 'GitHub 源码'),
+    link(vehicle_filter.repoUrl, 'GitHub 源码') +
+    '<p><b>和《坦克筛选管理器》怎么选？</b>' + escape(pages['/vehicle-filter'].comparison) + '</p>',
   '/plugin':
     '<h1>履迹 · 战绩助手</h1><p>免费 · Windows · v' +
     escape(release.version) +
