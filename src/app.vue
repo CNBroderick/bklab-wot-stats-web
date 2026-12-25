@@ -78,7 +78,7 @@ const public_page = computed(
   () =>
     players.value ||
     feedback.value ||
-    (online && ['/vehicle-filter', '/web-changelog', '/changelog', '/plugin', '/local-files', '/status', '/marks', '/rankings'].includes(route.path)),
+    (online && ['/vehicle-filter', '/vehicle-filter-changelog', '/web-changelog', '/changelog', '/plugin', '/local-files', '/status', '/marks', '/rankings'].includes(route.path)),
 )
 const importing = computed(
   () =>
@@ -144,7 +144,7 @@ function drop(e: DragEvent) {
         <router-link v-if="online" to="/marks" :class="{ active: route.path === '/marks' }"
           ><target />环线推测</router-link
         >
-        <router-link v-if="online" to="/vehicle-filter" :class="{ active: route.path === '/vehicle-filter' }"
+        <router-link v-if="online" to="/vehicle-filter" :class="{ active: ['/vehicle-filter', '/vehicle-filter-changelog'].includes(route.path) }"
           ><list-filter />收益筛选插件</router-link
         >
         <router-link v-if="online" to="/feedback" :class="{ active: feedback }"
@@ -153,7 +153,7 @@ function drop(e: DragEvent) {
       </nav>
       <div class="side-bottom">
         <shield-check />{{
-          route.path === '/vehicle-filter' ? '履迹 · 坦克收益筛选' : route.path === '/web-changelog' ? '履迹 · Web 更新日志' : ['/changelog', '/plugin', '/local-files'].includes(route.path)
+          ['/vehicle-filter', '/vehicle-filter-changelog'].includes(route.path) ? '履迹 · 坦克收益筛选' : route.path === '/web-changelog' ? '履迹 · Web 更新日志' : ['/changelog', '/plugin', '/local-files'].includes(route.path)
             ? '履迹 · 战绩助手'
             : feedback
               ? '公开建议 · 匿名提交'

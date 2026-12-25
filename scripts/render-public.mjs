@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { software_schema } from '../src/data/software-schema.ts'
 const read = (file) => readFileSync(file, 'utf8')
+const filter_entries = JSON.parse(read('src/data/vehicle-filter-history.json'))
 const analysis = JSON.parse(read('src/data/vehicle-filter-analysis.json'))
 const vehicle_filter = JSON.parse(read('src/data/vehicle-filter-release.json'))
 const release = JSON.parse(read('src/data/plugin-release.json'))
@@ -21,7 +22,17 @@ const nav = Object.entries(pages)
   .map(([path, page]) => link(path, page.label))
   .join(' ')
 const downloads = link(release.downloadUrl, '下载 WOTMOD') + link(release.wbp.downloadUrl, '下载 WBP 增强包')
+if (filter_entries[0].version !== vehicle_filter.version || filter_entries[0].client !== vehicle_filter.wotVersion)
+  throw Error('收益筛选更新日志与安装包不一致')
 const content = {
+  '/vehicle-filter-changelog':
+    '<h1>坦克收益筛选更新日志</h1>' + link('/vehicle-filter', '返回收益筛选与安装说明') +
+    filter_entries.map(({ version, title, date, changes, client }) => {
+      const base = 'https://wot-cdn.ly.run/plugin/vehicle-filter/bklab.wot.vehicle.filter_' + version
+      return '<h2>v' + escape(version) + ' · ' + escape(title) + '</h2><p>' + escape(date) + ' · 国服 ' +
+        escape(client) + '</p><ul>' + changes.map(text => '<li>' + escape(text) + '</li>').join('') +
+        '</ul>' + link(base + '.wotmod', 'WOTMOD') + link(base + '_' + client + '.wbp', 'WBP')
+    }).join(''),
   '/':
     '<h1>履迹 · 坦克世界国服战绩分析</h1><p>' +
     escape(pages['/'].description) +
@@ -33,8 +44,11 @@ const content = {
     '</p><p>v' + escape(vehicle_filter.version) + ' · 国服 ' + escape(vehicle_filter.wotVersion) +
     '。退出游戏并移走旧版筛选插件，任选一种方式安装。将 WOTMOD 放入游戏 mods 对应版本目录，或使用偶游盒子打开 WBP。</p>' +
     link(vehicle_filter.downloadUrl, '下载 WOTMOD') + link(vehicle_filter.wbp.downloadUrl, '下载 WBP 增强包') +
-    link(vehicle_filter.repoUrl, 'GitHub 源码') +
+    link(vehicle_filter.repoUrl, 'GitHub 源码') + link('/vehicle-filter-changelog', '坦克收益筛选更新日志') +
     '<p><b>和《坦克筛选管理器》怎么选？</b>' + escape(pages['/vehicle-filter'].comparison) + '</p>' +
+    '<table><thead><tr><th>对比项</th><th>履迹收益筛选</th><th>坦克筛选管理器</th></tr></thead><tbody>' +
+    analysis.rows.map(row => '<tr>' + row.map(cell => '<td>' + escape(cell) + '</td>').join('') + '</tr>').join('') +
+    '</tbody></table>' +
     '<details><summary>' + escape(analysis.title) + '</summary><p>' + escape(analysis.scope) + '</p>' +
     analysis.sections.map(({ title, paragraphs }) =>
       '<h3>' + escape(title) + '</h3>' + paragraphs.map((text) => '<p>' + escape(text) + '</p>').join('')

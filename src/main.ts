@@ -43,6 +43,7 @@ const router = createRouter({
           { path: '/local-files', component: local_files },
           { path: '/vehicle-filter', component: vehicle_filter },
           { path: '/plugin', component: plugin_guide },
+          { path: '/vehicle-filter-changelog', component: plugin_history, props: { vehicle: true } },
           { path: '/web-changelog', component: plugin_history, props: { web: true } },
           { path: '/changelog', component: plugin_history },
           { path: '/feedback/:suggestion?', component: feedback_square },

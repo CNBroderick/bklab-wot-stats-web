@@ -23,16 +23,28 @@ const filters = [
         </div>
       </dl>
       <h2>下载与安装</h2>
+      <p>v{{ release.version }} 保留原有按钮，改用独立模块加载，不再覆盖 main.html，无需 OpenWG。</p>
+      <router-link to="/vehicle-filter-changelog">坦克收益筛选更新日志 →</router-link>
       <p>360 国服 PC 端 {{ release.wotVersion }} · 免费 · 无需战绩助手</p>
       <div class="downloads">
         <a :href="release.downloadUrl" download><download />下载 WOTMOD</a>
         <a :href="release.wbp.downloadUrl" download><package />下载 WBP 增强包</a>
       </div>
-      <p>退出游戏，移走旧版收益筛选或银币筛选插件。以下方式任选一种。</p>
+      <p>退出游戏，移走旧版、实验版收益筛选或银币筛选插件。以下方式任选一种。</p>
       <p><b>直接安装</b>　把 WOTMOD 放入游戏目录的 <code>mods\{{ release.wotVersion }}\</code>，无需解压。</p>
       <p><b>偶游盒子</b>　双击 WBP，按提示安装，在「工具 → 增强包管理」确认启用。</p>
       <a :href="release.repoUrl" target="_blank" rel="noopener noreferrer">在 GitHub 查看源码 ↗</a>
-      <p><b>和《坦克筛选管理器》怎么选？</b>{{ pages['/vehicle-filter'].comparison }}</p>
+      <h2>和《坦克筛选管理器》怎么选？</h2>
+      <p>{{ pages['/vehicle-filter'].comparison }}</p>
+      <table aria-label="两款车库筛选插件对比">
+        <thead><tr><th scope="col">对比项</th><th scope="col">履迹收益筛选<br />v{{ release.version }}</th><th scope="col">坦克筛选管理器<br />v2.0.5</th></tr></thead>
+        <tbody>
+          <tr v-for="[label, ours, theirs] in analysis.rows" :key="label">
+            <th scope="row">{{ label }}</th><td>{{ ours }}</td><td>{{ theirs }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>仅比较上述版本。两款插件同装时的组合筛选与重置尚未验证。</p>
       <details class="technical">
         <summary>{{ analysis.title }}</summary>
         <p>{{ analysis.scope }}</p>
@@ -44,7 +56,7 @@ const filters = [
     </div>
     <figure>
       <img :src="screenshot" alt="游戏实测，选中 IX 级和银币加成后，509 辆坦克中显示 46 辆" width="288" height="670" />
-      <figcaption>实测 · IX 级 + 银币加成，筛出 46 辆</figcaption>
+      <figcaption>v0.0.1 实测 · IX 级 + 银币加成，筛出 46 辆</figcaption>
     </figure>
   </article>
 </template>
@@ -64,6 +76,12 @@ a:hover { text-decoration:underline; }
 .downloads a { display:flex; align-items:center; gap:8px; padding:10px 16px; border:1px solid var(--gold); border-radius:8px; font-weight:650; }
 .downloads a:first-child { background:var(--gold); color:var(--bg); }
 .downloads svg { width:18px; }
+table { width:100%; min-width:0; table-layout:fixed; font-size:14px; text-align:left; overflow-wrap:anywhere; }
+th, td { text-align:left; vertical-align:top; padding:10px 6px; border-bottom:1px solid var(--line); }
+th { font-weight:650; }
+th:first-child { width:20%; }
+thead { background:var(--panel); }
+td { color:var(--mute); }
 .technical { border-block:1px solid var(--line); margin-top:18px; }
 .technical summary { cursor:pointer; color:var(--gold); font-weight:650; padding:14px 0; }
 .technical h3 { font-weight:650; font-size:17px; margin-top:22px; }
