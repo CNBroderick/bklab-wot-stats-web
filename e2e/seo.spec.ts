@@ -104,7 +104,12 @@ test('坦克收益筛选页在手机和桌面显示实测图与独立下载地�
   const filter = JSON.parse(readFileSync('src/data/vehicle-filter-release.json', 'utf8'))
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/vehicle-filter')
+    await page.goto('/')
+    const entry = page.locator('nav a[href="/vehicle-filter"]')
+    await expect(entry).toHaveText('收益筛选插件')
+    await entry.click()
+    await expect(entry).toHaveClass(/active/)
+    await expect(page).toHaveURL(/\/vehicle-filter$/)
     const article = page.locator('.vehicle-filter')
     await expect(article.locator('h1')).toHaveText('坦克收益筛选')
     await expect(article.locator('img')).toHaveJSProperty('naturalWidth', 288)

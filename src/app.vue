@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import {
   Search as SearchIcon,
   Trophy,
+  ListFilter,
   Target,
   LogIn,
   BookOpen,
@@ -142,6 +143,9 @@ function drop(e: DragEvent) {
         >
         <router-link v-if="online" to="/marks" :class="{ active: route.path === '/marks' }"
           ><target />环线推测</router-link
+        >
+        <router-link v-if="online" to="/vehicle-filter" :class="{ active: route.path === '/vehicle-filter' }"
+          ><list-filter />收益筛选插件</router-link
         >
         <router-link v-if="online" to="/feedback" :class="{ active: feedback }"
           ><message-square-plus />建议广场</router-link
