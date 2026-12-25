@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Package, BookOpen, History, MonitorDown } from 'lucide-vue-next'
+import { ListFilter, Download, Package, BookOpen, History, MonitorDown } from 'lucide-vue-next'
 import action_list from './action-list.vue'
 import web_history from '../../data/web-history.json'
 import release from '../../data/plugin-release.json'
@@ -13,6 +13,7 @@ const { fileName: file_name, downloadUrl: url, version, wbp } = release
     <router-link to="/plugin"><book-open />安装插件</router-link>
     <router-link class="version-link" to="/changelog"><history />插件 v{{ version }} · 更新日志</router-link>
     <hr />
+    <router-link to="/vehicle-filter"><list-filter />坦克收益筛选</router-link>
     <router-link to="/web-changelog"><history />Web v{{ web_history[0].version }} · 更新日志</router-link>
     <a href="/offline.html" download="wot-stats.html"><monitor-down />下载离线版</a>
   </component>

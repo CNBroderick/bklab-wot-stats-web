@@ -77,7 +77,7 @@ const public_page = computed(
   () =>
     players.value ||
     feedback.value ||
-    (online && ['/web-changelog', '/changelog', '/plugin', '/local-files', '/status', '/marks', '/rankings'].includes(route.path)),
+    (online && ['/vehicle-filter', '/web-changelog', '/changelog', '/plugin', '/local-files', '/status', '/marks', '/rankings'].includes(route.path)),
 )
 const importing = computed(
   () =>
@@ -149,7 +149,7 @@ function drop(e: DragEvent) {
       </nav>
       <div class="side-bottom">
         <shield-check />{{
-          route.path === '/web-changelog' ? '履迹 · Web 更新日志' : ['/changelog', '/plugin', '/local-files'].includes(route.path)
+          route.path === '/vehicle-filter' ? '履迹 · 坦克收益筛选' : route.path === '/web-changelog' ? '履迹 · Web 更新日志' : ['/changelog', '/plugin', '/local-files'].includes(route.path)
             ? '履迹 · 战绩助手'
             : feedback
               ? '公开建议 · 匿名提交'
@@ -260,6 +260,7 @@ function drop(e: DragEvent) {
         <footer v-if="online">
           <div class="footer-links">
             <router-link to="/">履迹首页</router-link>
+            <router-link to="/vehicle-filter">坦克收益筛选</router-link>
             <router-link to="/plugin">插件安装指南</router-link>
             <router-link to="/local-files">本地战绩目录</router-link>
             <router-link to="/status">平台状态</router-link>

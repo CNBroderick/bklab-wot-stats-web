@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { software_schema } from '../src/data/software-schema.ts'
 const read = (file) => readFileSync(file, 'utf8')
+const vehicle_filter = JSON.parse(read('src/data/vehicle-filter-release.json'))
 const release = JSON.parse(read('src/data/plugin-release.json'))
 const web_entries = JSON.parse(read('src/data/web-history.json'))
 const entries = JSON.parse(read('src/data/plugin-history.json'))
@@ -26,6 +27,12 @@ const content = {
     '</p><h2>如何导入战绩？</h2><p>安装履迹战绩助手，在车库通知中打开战绩目录。启用 JavaScript 后，把账号文件夹拖入本页进行本地分析，或使用离线版。</p>' +
     link('/plugin', '查看安装指南') +
     link('/offline.html', '下载离线版'),
+  '/vehicle-filter':
+    '<h1>坦克收益筛选</h1><p>' + escape(pages['/vehicle-filter'].description) +
+    '</p><p>v' + escape(vehicle_filter.version) + ' · 国服 ' + escape(vehicle_filter.wotVersion) +
+    '。退出游戏并移走旧版筛选插件，任选一种方式安装。将 WOTMOD 放入游戏 mods 对应版本目录，或使用偶游盒子打开 WBP。</p>' +
+    link(vehicle_filter.downloadUrl, '下载 WOTMOD') + link(vehicle_filter.wbp.downloadUrl, '下载 WBP 增强包') +
+    link(vehicle_filter.repoUrl, 'GitHub 源码'),
   '/plugin':
     '<h1>履迹 · 战绩助手</h1><p>免费 · Windows · v' +
     escape(release.version) +

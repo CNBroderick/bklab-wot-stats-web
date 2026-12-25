@@ -99,3 +99,17 @@ test('下载菜单分别打开 Web 与插件更新日志，手机可刷新直达
   await page.goto('/offline.html')
   await expect(page.locator('a[href="/web-changelog"]')).toHaveCount(0)
 })
+
+test('坦克收益筛选页在手机和桌面显示实测图与独立下载地址', async ({ page }) => {
+  const filter = JSON.parse(readFileSync('src/data/vehicle-filter-release.json', 'utf8'))
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/vehicle-filter')
+    const article = page.locator('.vehicle-filter')
+    await expect(article.locator('h1')).toHaveText('坦克收益筛选')
+    await expect(article.locator('img')).toHaveJSProperty('naturalWidth', 288)
+    for (const url of [filter.downloadUrl, filter.wbp.downloadUrl, filter.repoUrl])
+      await expect(article.locator('a[href="' + url + '"]')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+})

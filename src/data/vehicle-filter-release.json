@@ -1,0 +1,15 @@
+{
+  "downloadUrl": "https://wot-cdn.ly.run/plugin/vehicle-filter/bklab.wot.vehicle.filter_0.0.1.wotmod",
+  "fileName": "bklab.wot.vehicle.filter_0.0.1.wotmod",
+  "repoUrl": "https://github.com/CNBroderick/bklab-wot-stats-vehicle-filter",
+  "sha256": "deaff8e9ff75903954ca5a466af27d846cd82103228704ec9eb5be7be2a29c1e",
+  "size": 8790,
+  "version": "0.0.1",
+  "wbp": {
+    "downloadUrl": "https://wot-cdn.ly.run/plugin/vehicle-filter/bklab.wot.vehicle.filter_0.0.1_2.4.2.2.wbp",
+    "fileName": "bklab.wot.vehicle.filter_0.0.1_2.4.2.2.wbp",
+    "sha256": "d4bdb8233d121280a3d0a60a1cf57b2b6ea743315b32aadfdf3d5bf07ed342b6",
+    "size": 51616
+  },
+  "wotVersion": "2.4.2.2"
+}
