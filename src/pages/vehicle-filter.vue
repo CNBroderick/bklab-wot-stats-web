@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Download, Package } from 'lucide-vue-next'
+import analysis from '../data/vehicle-filter-analysis.json'
 import pages from '../data/public-pages.json'
 import release from '../data/vehicle-filter-release.json'
 import screenshot from '../assets/guide/guide-vehicle-filter.png'
@@ -32,6 +33,14 @@ const filters = [
       <p><b>偶游盒子</b>　双击 WBP，按提示安装，在「工具 → 增强包管理」确认启用。</p>
       <a :href="release.repoUrl" target="_blank" rel="noopener noreferrer">在 GitHub 查看源码 ↗</a>
       <p><b>和《坦克筛选管理器》怎么选？</b>{{ pages['/vehicle-filter'].comparison }}</p>
+      <details class="technical">
+        <summary>{{ analysis.title }}</summary>
+        <p>{{ analysis.scope }}</p>
+        <section v-for="section in analysis.sections" :key="section.title">
+          <h3>{{ section.title }}</h3>
+          <p v-for="paragraph in section.paragraphs" :key="paragraph">{{ paragraph }}</p>
+        </section>
+      </details>
     </div>
     <figure>
       <img :src="screenshot" alt="游戏实测，选中 IX 级和银币加成后，509 辆坦克中显示 46 辆" width="288" height="670" />
@@ -55,7 +64,11 @@ a:hover { text-decoration:underline; }
 .downloads a { display:flex; align-items:center; gap:8px; padding:10px 16px; border:1px solid var(--gold); border-radius:8px; font-weight:650; }
 .downloads a:first-child { background:var(--gold); color:var(--bg); }
 .downloads svg { width:18px; }
-figure { margin:auto; text-align:center; }
+.technical { border-block:1px solid var(--line); margin-top:18px; }
+.technical summary { cursor:pointer; color:var(--gold); font-weight:650; padding:14px 0; }
+.technical h3 { font-weight:650; font-size:17px; margin-top:22px; }
+.technical section { margin-bottom:20px; }
+figure { margin:0 auto; text-align:center; }
 img { width:100%; max-width:266px; height:auto; border-radius:10px; border:1px solid var(--line); }
 figcaption { font-size:13px; margin-top:10px; }
 @media(max-width:960px){.vehicle-filter { grid-template-columns:1fr; } dl div{grid-template-columns:1fr;gap:6px;}}

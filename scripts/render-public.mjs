@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { software_schema } from '../src/data/software-schema.ts'
 const read = (file) => readFileSync(file, 'utf8')
+const analysis = JSON.parse(read('src/data/vehicle-filter-analysis.json'))
 const vehicle_filter = JSON.parse(read('src/data/vehicle-filter-release.json'))
 const release = JSON.parse(read('src/data/plugin-release.json'))
 const web_entries = JSON.parse(read('src/data/web-history.json'))
@@ -33,7 +34,11 @@ const content = {
     '。退出游戏并移走旧版筛选插件，任选一种方式安装。将 WOTMOD 放入游戏 mods 对应版本目录，或使用偶游盒子打开 WBP。</p>' +
     link(vehicle_filter.downloadUrl, '下载 WOTMOD') + link(vehicle_filter.wbp.downloadUrl, '下载 WBP 增强包') +
     link(vehicle_filter.repoUrl, 'GitHub 源码') +
-    '<p><b>和《坦克筛选管理器》怎么选？</b>' + escape(pages['/vehicle-filter'].comparison) + '</p>',
+    '<p><b>和《坦克筛选管理器》怎么选？</b>' + escape(pages['/vehicle-filter'].comparison) + '</p>' +
+    '<details><summary>' + escape(analysis.title) + '</summary><p>' + escape(analysis.scope) + '</p>' +
+    analysis.sections.map(({ title, paragraphs }) =>
+      '<h3>' + escape(title) + '</h3>' + paragraphs.map((text) => '<p>' + escape(text) + '</p>').join('')
+    ).join('') + '</details>',
   '/plugin':
     '<h1>履迹 · 战绩助手</h1><p>免费 · Windows · v' +
     escape(release.version) +

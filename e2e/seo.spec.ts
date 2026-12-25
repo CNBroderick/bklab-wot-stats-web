@@ -115,6 +115,12 @@ test('坦克收益筛选页在手机和桌面显示实测图与独立下载地�
     await expect(article.locator('img')).toHaveJSProperty('naturalWidth', 288)
     for (const url of [filter.downloadUrl, filter.wbp.downloadUrl, filter.repoUrl])
       await expect(article.locator('a[href="' + url + '"]')).toBeVisible()
+    const details = article.locator('details.technical')
+    await expect(details).toHaveJSProperty('open', false)
+    await details.locator('summary').click()
+    await expect(details.locator('h3')).toHaveCount(5)
+    await expect(details.getByText('能否一起安装？')).toBeVisible()
+    await expect(details).toContainText('尚未验证')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   }
 })
