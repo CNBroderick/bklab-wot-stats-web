@@ -8,8 +8,8 @@
   "wbp": {
     "downloadUrl": "https://wot-cdn.ly.run/plugin/vehicle-filter/bklab.wot.vehicle.filter_0.0.1_2.4.2.2.wbp",
     "fileName": "bklab.wot.vehicle.filter_0.0.1_2.4.2.2.wbp",
-    "sha256": "d4bdb8233d121280a3d0a60a1cf57b2b6ea743315b32aadfdf3d5bf07ed342b6",
-    "size": 51616
+    "sha256": "2a46651acd574e996f39d03939fc29f8966789ac1f64462e9a9f996828b91aa0",
+    "size": 99693
   },
   "wotVersion": "2.4.2.2"
 }
