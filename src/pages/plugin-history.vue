@@ -1,0 +1,149 @@
+<script setup lang="ts">
+import { Download, Package, CalendarDays } from 'lucide-vue-next'
+import entries from '../data/plugin-history.json'
+
+const cdn = 'https://wot-cdn.ly.run/plugin/releases/bklab.wot.stats_'
+</script>
+<template>
+  <section class="history">
+    <div class="eyebrow">履迹 · 战绩助手</div>
+    <h1>插件更新日志</h1>
+    <p class="intro">请按游戏版本选择安装包。手动安装选 WOTMOD，使用偶游盒子选 WBP。同一版本只需安装一种。</p>
+    <article v-for="(entry, index) in entries" :key="entry.version" :class="{ latest: index === 0 }">
+      <div class="meta">
+        <div class="version">v{{ entry.version }} <span v-if="index === 0">最新版</span></div>
+        <time :datetime="entry.date"><calendar-days />{{ entry.date }}</time>
+        <div class="client"><package />国服 {{ entry.client }}</div>
+      </div>
+      <div class="notes">
+        <h2>{{ entry.title }}</h2>
+        <ul>
+          <li v-for="change in entry.changes" :key="change">{{ change }}</li>
+        </ul>
+        <div class="downloads">
+          <a :href="cdn + entry.version + '.wotmod'" download><download />WOTMOD</a>
+          <a v-if="entry.wbp" :href="cdn + entry.version + '_' + entry.client + '.wbp'" download
+            ><download />WBP</a
+          >
+          <span v-else>此版本未发布 WBP</span>
+        </div>
+      </div>
+    </article>
+  </section>
+</template>
+<style scoped>
+@reference "@/app/styles/main.css";
+.history {
+  max-width: 1080px;
+  margin: auto;
+}
+h1 {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 750;
+  margin: 4px 0;
+}
+.intro,
+li {
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.intro {
+  margin-bottom: 24px;
+}
+article {
+  @apply grid items-start gap-6;
+  grid-template-columns: 185px 1fr;
+  border-bottom: 1px solid var(--line);
+  padding: 26px;
+}
+.latest {
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--gold) 7%, transparent), transparent 60%), var(--panel);
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, var(--line));
+  border-radius: 14px;
+}
+.version,
+time,
+.client,
+.downloads,
+a {
+  @apply flex items-center gap-2;
+}
+.version {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.version span {
+  color: var(--gold);
+  font-size: 12px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+  padding: 2px 7px;
+}
+time,
+.client,
+.downloads {
+  color: var(--mute);
+  font-size: 13px;
+  margin-top: 8px;
+}
+.history svg {
+  width: 15px;
+  height: 15px;
+}
+h2 {
+  font-size: 18px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+ul {
+  list-style: disc;
+  padding-left: 18px;
+}
+li::marker {
+  color: var(--gold);
+}
+li + li {
+  margin-top: 4px;
+}
+.downloads {
+  flex-wrap: wrap;
+  margin-top: 16px;
+  gap: 10px;
+}
+a {
+  font-weight: 600;
+  color: var(--gold);
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+a:hover {
+  border-color: var(--gold);
+}
+.latest a:first-child {
+  background: var(--gold);
+  color: var(--bg);
+  border-color: transparent;
+}
+@media (max-width: 760px) {
+  article {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 20px 12px;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 14px;
+  }
+  .version {
+    width: 100%;
+  }
+}
+</style>

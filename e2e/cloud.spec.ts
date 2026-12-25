@@ -292,3 +292,27 @@ test('匿名建议广场：直达、签名、提交、分享、互动、隐私�
   await page.getByRole('button', { name: '清除筛选' }).click()
   await expect(page.getByText('希望增加趋势对比')).toBeVisible()
 })
+
+test('插件更新日志可匿名直达，历史版本仅提供已发布的包', async ({ page }) => {
+  const release = JSON.parse(readFileSync('src/data/plugin-release.json', 'utf8'))
+  await page.goto('/')
+  const link = page.locator('.version-link')
+  await expect(link).toContainText('插件 v' + release.version)
+  await link.click()
+  await expect(page).toHaveURL(/\/changelog$/)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '插件更新日志' })).toBeVisible()
+  const latest = page.locator('.history article.latest')
+  await expect(latest.getByText('WOTMOD', { exact: true })).toHaveAttribute('href', release.downloadUrl)
+  await expect(latest.getByText('WBP', { exact: true })).toHaveAttribute('href', release.wbp.downloadUrl)
+  await expect(
+    page.locator('.history article').filter({ hasText: 'v0.0.1' }).getByText('此版本未发布 WBP'),
+  ).toHaveCount(1)
+  await expect(page.locator('.history article').last().locator('a')).toHaveCount(1)
+  for (const width of [390, 320, 1024]) {
+    await page.setViewportSize({ width, height: 850 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+  await page.goto('/offline.html')
+  await expect(page.locator('.version-link')).toHaveCount(0)
+})

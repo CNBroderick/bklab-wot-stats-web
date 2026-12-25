@@ -967,7 +967,13 @@ td:first-child {
 header:has(.plugin-links) .status {
   margin-left: 4px;
 }
-@media (max-width: 880px) {
+header:has(.plugin-links) {
+  height: auto;
+  min-height: 68px;
+  flex-wrap: wrap;
+  padding-block: 8px;
+}
+@media (max-width: 1160px) {
   header:has(.plugin-links) {
     height: auto;
     min-height: 54px;

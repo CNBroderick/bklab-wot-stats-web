@@ -56,7 +56,8 @@ const links = [
   ['import', '本地导入', FolderOpen],
 ] as const
 const feedback = computed(() => online && route.path.startsWith('/feedback'))
-const importing = computed(() => !feedback.value && (!store.account || route.path === '/import'))
+const public_page = computed(() => feedback.value || (online && route.path === '/changelog'))
+const importing = computed(() => !public_page.value && (!store.account || route.path === '/import'))
 const default_path = String.raw`%USERPROFILE%\Documents\坦克世界战绩`
 const copy_label = ref('复制路径')
 async function copy_path() {
@@ -110,7 +111,15 @@ function drop(e: DragEvent) {
           ><message-square-plus />建议广场</router-link
         >
       </nav>
-      <div class="side-bottom"><shield-check />{{ feedback ? '公开建议 · 匿名提交' : '本地处理 · 无需登录' }}</div>
+      <div class="side-bottom">
+        <shield-check />{{
+          route.path === '/changelog'
+            ? '履迹 · 战绩助手'
+            : feedback
+              ? '公开建议 · 匿名提交'
+              : '本地处理 · 无需登录'
+        }}
+      </div>
     </aside>
     <main>
       <header>
@@ -136,8 +145,8 @@ function drop(e: DragEvent) {
         </button>
       </header>
       <div class="content">
-        <component v-if="online && !feedback" :is="cloud_panel" />
-        <div v-if="store.error && !feedback" class="alert" role="alert">
+        <component v-if="online && !public_page" :is="cloud_panel" />
+        <div v-if="store.error && !public_page" class="alert" role="alert">
           {{ store.error }} <button @click="store.error = ''">关闭</button>
         </div>
         <div v-if="importing" class="landing">
