@@ -3,6 +3,8 @@ import { createPinia } from 'pinia'
 import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router'
 import ui from '@nuxt/ui/vue-plugin'
 import app from './app.vue'
+import { update_metadata } from './app/seo'
+import plugin_guide from './pages/plugin-guide.vue'
 import dashboard from './pages/dashboard.vue'
 import plugin_history from './pages/plugin-history.vue'
 import feedback_square from './pages/feedback-square.vue'
@@ -16,9 +18,10 @@ if (online && /^#\/(overview|vehicles|maps|records|economy|import|battle\/\d+)(\
 const router = createRouter({
   history: online ? createWebHistory() : createWebHashHistory(),
   routes: [
-    { path: '/', redirect: '/overview' },
+    online ? { path: '/', component: dashboard } : { path: '/', redirect: '/overview' },
     ...(online
       ? [
+          { path: '/plugin', component: plugin_guide },
           { path: '/changelog', component: plugin_history },
           { path: '/feedback/:suggestion?', component: feedback_square },
         ]
@@ -31,4 +34,9 @@ const router = createRouter({
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
-createApp(app).use(createPinia()).use(router).use(ui).mount('#app')
+if (online)
+  router.afterEach((to, _, failure) => {
+    if (!failure) update_metadata(to.path)
+  })
+const application = createApp(app).use(createPinia()).use(router).use(ui)
+router.isReady().then(() => application.mount('#app'))

@@ -84,3 +84,9 @@ npm run e2e
 官网右上角显示当前插件版本，点击进入 `/changelog`。运行工作区的 `scripts/release.ps1` 发布插件时，Web 预构建会根据同步过来的 `src/data/plugin-release.json` 追加历史记录，保留旧版日期、国服版本和下载入口。单独发布 Web 不会修改插件版本。
 
 发布前可设置环境变量 `BKWS_PLUGIN_NOTES`，第一行写更新标题，后续每行写一条面向玩家的说明。未设置时脚本按前一个插件标签与当前工作区之间的变更生成模块摘要。只使用公开的模块名。发布后清除该变量，避免下次复用。历史版本索引保存在 `src/data/plugin-history.json`，随 Web 一起提交。
+
+## 公开页面与搜索引擎
+
+使用 Node.js 24 或更高版本。Web 构建完成后，`scripts/render-public.mjs` 为首页、插件介绍、更新日志、建议广场生成静态正文和独立元数据，并生成 robots.txt 与 sitemap.xml。插件介绍的 SoftwareApplication 使用与下载按钮相同的清单。静态构建不请求玩家数据、登录接口或匿名建议正文。
+
+正式环境将 plugin.html、feedback.html、changelog.html 以无扩展名的对象发布。首页使用 index.html，其他应用路由由 DCDN 指向 app.html，带 noindex。允许爬虫读取 noindex，访问控制仍由 API 负责。更改公开路由时同步检查站点地图、DCDN 规则和部署端 IndexNow 白名单。验证标签和通知配置在正式部署时注入。

@@ -985,3 +985,12 @@ header:has(.plugin-links) {
     display: none;
   }
 }
+
+.guide-entry { display:inline-block; margin-top:12px; font-size:14px; font-weight:600; color:var(--gold) }
+.guide-entry:hover { text-decoration:underline }
+.prerender { max-width:960px; margin:auto; padding:32px 5%; line-height:1.8 }
+.prerender a { color:var(--gold); margin-right:16px }
+.prerender h1 { font-size:28px; margin-block:16px }
+.prerender h2 { margin-top:16px }
+.prerender article { border-bottom:1px solid var(--line); padding:16px 0 }
+.prerender code { overflow-wrap:anywhere }

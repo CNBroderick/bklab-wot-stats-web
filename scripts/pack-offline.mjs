@@ -21,7 +21,7 @@ const result = await build({
 })
 const js = result.output[0].code.replace(/<\/script/gi, '<\\/script')
 const page = html
-  .replace('<head>', '<head><meta name="offline" content="1"><meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; worker-src blob:">')
+  .replace('<head>', '<head><meta name="robots" content="noindex,nofollow"><meta name="offline" content="1"><meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; worker-src blob:">')
   .replace(/<link rel="modulepreload"[^>]*>/g, '')
   .replace(style[0], () => '<style>' + css + '</style>')
   .replace(script[0], () => '<script type="module">' + js + '</script>')

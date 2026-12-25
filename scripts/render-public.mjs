@@ -1,0 +1,110 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { software_schema } from '../src/data/software-schema.ts'
+const read = (file) => readFileSync(file, 'utf8')
+const release = JSON.parse(read('src/data/plugin-release.json'))
+const entries = JSON.parse(read('src/data/plugin-history.json'))
+const pages = JSON.parse(read('src/data/public-pages.json'))
+const origin = 'https://wot.ly.run'
+const shell = read('dist/index.html')
+const escape = (value) =>
+  String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+const link = (url, label) => '<a href="' + escape(url) + '">' + escape(label) + '</a>'
+const nav = Object.entries(pages)
+  .map(([path, page]) => link(path, page.label))
+  .join(' ')
+const downloads = link(release.downloadUrl, '下载 WOTMOD') + link(release.wbp.downloadUrl, '下载 WBP 增强包')
+const content = {
+  '/':
+    '<h1>履迹 · 坦克世界国服战绩分析</h1><p>' +
+    escape(pages['/'].description) +
+    '</p><h2>如何导入战绩？</h2><p>安装履迹战绩助手，在车库通知中打开战绩目录。启用 JavaScript 后，把账号文件夹拖入本页进行本地分析，或使用离线版。</p>' +
+    link('/plugin', '查看安装指南') +
+    link('/offline.html', '下载离线版'),
+  '/plugin':
+    '<h1>履迹 · 战绩助手</h1><p>免费 · Windows · v' +
+    escape(release.version) +
+    ' · 坦克世界 360 国服 ' +
+    escape(release.wotVersion) +
+    '</p><p>自动保存每场战斗的结算和生涯档案。默认仅保存在本机，云端同步由你在游戏内开启。</p><h2>退出游戏后，任选一种方式安装</h2><p>手动安装时将 WOTMOD 放入游戏目录下的 mods/' +
+    escape(release.wotVersion) +
+    '/，无需解压，只保留一个版本。使用偶游坦克世界盒子时双击 WBP 安装，在工具的增强包管理中检查。</p>' +
+    downloads +
+    '<h2>如何查看第一场战绩？</h2><p>从车库通知打开数据目录，把账号文件夹拖到履迹首页。默认目录为 %USERPROFILE%&#92;Documents&#92;坦克世界战绩。</p>',
+  '/changelog':
+    '<h1>插件更新日志</h1>' +
+    entries
+      .map((row) => {
+        const base = 'https://wot-cdn.ly.run/plugin/releases/bklab.wot.stats_' + row.version
+        return (
+          '<article><h2>v' +
+          escape(row.version) +
+          ' · ' +
+          escape(row.title) +
+          '</h2><p>' +
+          escape(row.date) +
+          ' · 国服 ' +
+          escape(row.client) +
+          '</p>' +
+          row.changes.map((c) => '<p>' + escape(c) + '</p>').join('') +
+          link(base + '.wotmod', 'WOTMOD') +
+          (row.wbp ? link(base + '_' + row.client + '.wbp', 'WBP') : '此版本未发布 WBP') +
+          '</article>'
+        )
+      })
+      .join(''),
+  '/feedback':
+    '<h1>履迹建议广场</h1><p>' +
+    escape(pages['/feedback'].description) +
+    '</p><h2>如何提交建议？</h2><p>启用 JavaScript 后，点击「提建议」，选择分类并描述使用场景与希望改进的功能。标题和内容会公开展示，请勿填写联系方式、游戏账号或凭证。回复邮箱选填。</p>' +
+    link('https://github.com/CNBroderick/bklab-wot-stats-feedback/issues', '公开反馈仓库'),
+}
+writeFileSync(
+  'dist/app.html',
+  shell.replace('<head>', '<head><meta data-seo name="robots" content="noindex, nofollow, noarchive">'),
+)
+for (const [path, { title, description }] of Object.entries(pages)) {
+  if (!Object.hasOwn(content, path)) throw Error('Unknown public route')
+  const url = origin + path
+  const og = Object.entries({ title, description, url, type: 'website', site_name: '履迹', locale: 'zh_CN' })
+    .map(([key, value]) => '<meta data-seo property="og:' + key + '" content="' + escape(value) + '">')
+    .join('\n')
+  const schema =
+    path === '/plugin'
+      ? '<script data-seo type="application/ld+json">' +
+        JSON.stringify(software_schema(release, description)).replaceAll('<', '\\u003c') +
+        '</script>'
+      : ''
+  const head =
+    '<title>' +
+    escape(title) +
+    '</title><meta data-seo name="description" content="' +
+    escape(description) +
+    '"><link data-seo rel="canonical" href="' +
+    url +
+    '">' +
+    og +
+    schema
+  const html = shell
+    .replace(/<title>.*?<\/title>/, () => head)
+    .replace(
+      '<div id="app"></div>',
+      () => '<div id="app"><div class="prerender">' + nav + content[path] + '</div></div>',
+    )
+  writeFileSync('dist/' + (path === '/' ? 'index' : path.slice(1)) + '.html', html)
+}
+writeFileSync(
+  'dist/robots.txt',
+  'User-agent: *\nAllow: /\nDisallow: /_releases/\nSitemap: ' + origin + '/sitemap.xml\n',
+)
+writeFileSync(
+  'dist/sitemap.xml',
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    Object.keys(pages)
+      .map((path) => '<url><loc>' + origin + path + '</loc></url>')
+      .join('\n') +
+    '\n</urlset>\n',
+)

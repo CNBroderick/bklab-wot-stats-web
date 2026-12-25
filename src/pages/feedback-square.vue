@@ -245,7 +245,7 @@ function copy_link() {
       <div>
         <div class="eyebrow">履迹社区</div>
         <h1>建议广场</h1>
-        <p>提出改进想法，为你期待的功能点赞。</p>
+        <p>匿名提交网站、战绩分析或插件建议，为想要的功能点赞或评论，查看官方回复和处理进度。</p>
       </div>
       <button
         v-if="!path_id && !composing"

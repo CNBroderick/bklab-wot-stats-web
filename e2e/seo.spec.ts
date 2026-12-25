@@ -1,0 +1,38 @@
+import { test, expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+const pages = JSON.parse(readFileSync('src/data/public-pages.json', 'utf8')) as Record<
+  string,
+  { title: string; description: string }
+>
+const release = JSON.parse(readFileSync('src/data/plugin-release.json', 'utf8'))
+
+test('公开页的静态正文、规范链接与 SPA 元数据一致', async ({ page }) => {
+  const sitemap = readFileSync('dist/sitemap.xml', 'utf8')
+  expect(sitemap.match(/<loc>/g)).toHaveLength(4)
+  expect(readFileSync('dist/robots.txt', 'utf8')).toContain('Sitemap: https://wot.ly.run/sitemap.xml')
+  for (const path of ['app', 'offline'])
+    expect(readFileSync('dist/' + path + '.html', 'utf8')).toMatch(/name="robots" content="noindex/)
+  for (const [route, info] of Object.entries(pages)) {
+    const url = 'https://wot.ly.run' + route
+    expect(sitemap).toContain('<loc>' + url + '</loc>')
+    const html = readFileSync('dist/' + (route === '/' ? 'index' : route.slice(1)) + '.html', 'utf8')
+    expect(html).toContain('<h1>')
+    expect(html).toContain('rel="canonical" href="' + url + '"')
+    expect(html).not.toContain('noindex')
+    await page.goto(route)
+    await expect(page.locator('#app[data-v-app]')).toHaveCount(1)
+    await expect(page).toHaveTitle(info.title)
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', url)
+    await expect(page.locator('meta[name=description]')).toHaveAttribute('content', info.description)
+  }
+  await page.goto('/plugin')
+  await expect(page.locator('.guide')).toBeVisible()
+  const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText())
+  expect(schema.softwareVersion).toBe(release.version)
+  expect(schema.downloadUrl).toBe(release.downloadUrl)
+  await page.locator('nav a[href="/import"]').click()
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
+  await expect(page.locator('link[rel=canonical],script[type="application/ld+json"]')).toHaveCount(0)
+  await page.goto('/battle/1234567890123456789')
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
+})

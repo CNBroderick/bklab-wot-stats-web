@@ -56,8 +56,12 @@ const links = [
   ['import', '本地导入', FolderOpen],
 ] as const
 const feedback = computed(() => online && route.path.startsWith('/feedback'))
-const public_page = computed(() => feedback.value || (online && route.path === '/changelog'))
-const importing = computed(() => !public_page.value && (!store.account || route.path === '/import'))
+const public_page = computed(
+  () => feedback.value || (online && ['/changelog', '/plugin'].includes(route.path)),
+)
+const importing = computed(
+  () => !public_page.value && (route.path === '/' || !store.account || route.path === '/import'),
+)
 const default_path = String.raw`%USERPROFILE%\Documents\坦克世界战绩`
 const copy_label = ref('复制路径')
 async function copy_path() {
@@ -113,7 +117,7 @@ function drop(e: DragEvent) {
       </nav>
       <div class="side-bottom">
         <shield-check />{{
-          route.path === '/changelog'
+          ['/changelog', '/plugin'].includes(route.path)
             ? '履迹 · 战绩助手'
             : feedback
               ? '公开建议 · 匿名提交'
@@ -155,7 +159,10 @@ function drop(e: DragEvent) {
             <div class="intro">
               <div class="eyebrow">战绩分析中心</div>
               <h1>{{ online ? '坦克世界战绩分析' : '本地战绩导入' }}</h1>
-              <p>从「履迹 · 战绩助手」的导出目录，查看你的每一场战斗。</p>
+              <p>查看单场结算、车辆均伤、地图胜率、银币净收益和 WTR 趋势。</p>
+              <router-link v-if="online" class="guide-entry" to="/plugin"
+                >下载履迹战绩助手 · 查看安装说明 →</router-link
+              >
             </div>
           </div>
           <section class="drop">
@@ -188,6 +195,8 @@ function drop(e: DragEvent) {
         <footer v-if="online">
           <component :is="site_stats" />
           <div class="actions" style="margin-top: 14px; flex-wrap: wrap; color: var(--mute); font-size: 13px">
+            <router-link to="/">履迹首页</router-link>
+            <router-link to="/plugin">插件安装指南</router-link>
             <a
               href="https://github.com/CNBroderick/bklab-wot-stats-web"
               target="_blank"
