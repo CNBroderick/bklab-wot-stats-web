@@ -6,7 +6,11 @@ export function take_ticket() {
   if (online) jump = location.hash.slice(8)
   history.replaceState(null, '', location.pathname + location.search)
 }
-type Device = { private_key: CryptoKey; deviceId: string; publicKey: JsonWebKey }
+type Device = {
+  private_key: CryptoKey
+  deviceId: string
+  publicKey: JsonWebKey
+}
 type Session = { accessToken: string; sessionId: string }
 export type Profile = {
   accountId: string | null
@@ -60,6 +64,20 @@ function device() {
     return created
   })
 }
+async function anonymous_device(): Promise<Device> {
+  const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, [
+    'sign',
+    'verify',
+  ])
+  return {
+    deviceId: crypto.randomUUID(),
+    publicKey: await crypto.subtle.exportKey('jwk', keys.publicKey),
+    private_key: keys.privateKey,
+  }
+}
+export function feedback_write<T>(action: 'submit' | 'like' | 'comment' | 'subscription', payload: object) {
+  return request<T>('/v1/feedback/' + action, payload, '', true)
+}
 class Failure extends Error {
   constructor(
     public status: number,
@@ -77,7 +95,8 @@ async function request<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   if (!online || !crypto.subtle) throw Error('请通过 HTTPS 打开在线版')
-  const { private_key, ...identity } = await device()
+  const anonymous = path.startsWith('/v1/feedback/')
+  const { private_key, ...identity } = anonymous ? await anonymous_device() : await device()
   const method = path === '/v1/auth/me' ? 'GET' : 'POST'
   const body = proof ? JSON.stringify({ ...payload, device: identity }) : JSON.stringify(payload)
   const encode = (s: string) => new TextEncoder().encode(s)
@@ -95,7 +114,7 @@ async function request<T>(
     method,
     body,
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
-    credentials: 'include',
+    credentials: anonymous ? 'omit' : 'include',
     cache: 'no-store',
     redirect: 'error',
     headers: {
@@ -164,7 +183,11 @@ export async function email_code(email: string, bind: boolean) {
   await request('/v1/auth/email/send', { email, purpose: bind ? 'bind' : 'login' }, '', true)
 }
 export async function email_access(email: string, code: string, totp: string, bind: boolean) {
-  if (bind) return call<{ maskedEmail: string }>('/v1/auth/bind', { email, otpCode: code })
+  if (bind)
+    return call<{ maskedEmail: string }>('/v1/auth/bind', {
+      email,
+      otpCode: code,
+    })
   auth = await exclusive('session', () =>
     request<Session>('/v1/auth/login', { email, otpCode: code, totpCode: totp }, '', true),
   )

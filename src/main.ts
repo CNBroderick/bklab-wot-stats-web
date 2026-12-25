@@ -4,6 +4,7 @@ import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router
 import ui from '@nuxt/ui/vue-plugin'
 import app from './app.vue'
 import dashboard from './pages/dashboard.vue'
+import feedback_square from './pages/feedback-square.vue'
 import './app/styles/main.css'
 
 import { online, take_ticket } from './data/cloud'
@@ -15,6 +16,7 @@ const router = createRouter({
   history: online ? createWebHistory() : createWebHashHistory(),
   routes: [
     { path: '/', redirect: '/overview' },
+    ...(online ? [{ path: '/feedback/:suggestion?', component: feedback_square }] : []),
     ...['overview', 'vehicles', 'maps', 'records', 'economy', 'import', 'battle/:id'].map((path) => ({
       path: '/' + path,
       component: dashboard,

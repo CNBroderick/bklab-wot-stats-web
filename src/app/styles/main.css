@@ -526,6 +526,9 @@ td:first-child {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
   }
+  nav.online {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
   nav > * {
     padding: 14px 0;
     justify-content: center;

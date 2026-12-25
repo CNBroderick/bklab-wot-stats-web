@@ -220,3 +220,75 @@ test('偶游 WBP 顶栏与安装窗口指向同一版本，离线版不展示', 
   await expect(page.getByText('本地战绩导入')).toBeVisible()
   await expect(page.getByText(/下载 WBP/)).toHaveCount(0)
 })
+
+test('匿名建议广场：直达、签名、提交、分享、互动、隐私、窄屏和离线隔离', async ({ page }) => {
+  test.skip(!existsSync('../bklab-wot-stats-backend/services/api/app.js'), '需要本机 API')
+  const local = createRequire(new URL('../../bklab-wot-stats-backend/package.json', import.meta.url))
+  const storage = new (local('./shared/memory-storage').MemoryStorage)()
+  const mailer = local('./shared/mailer').createMemoryMailer({ log: false })
+  const config = local('./shared/config').loadConfig({
+    BKWS_FEEDBACK_ENABLED: 'true',
+    BKWS_FEEDBACK_ADMIN: 'team@example.invalid',
+    BKWS_FEEDBACK_KEY: randomBytes(32).toString('base64'),
+  })
+  const api = local('./services/api/app').createApiApp({ config, storage, mailer })
+  const origin = 'https://wot.ly.run'
+  const devices = new Set<string>()
+  await page.route('**/*', async (route) => {
+    const req = route.request(),
+      url = new URL(req.url())
+    if (url.origin === origin)
+      return route.fulfill({
+        path: 'dist' + (url.pathname.startsWith('/assets/') ? url.pathname : '/index.html'),
+      })
+    if (url.origin !== 'https://wot-api.ly.run' || !url.pathname.startsWith('/v1/feedback'))
+      return route.abort()
+    const headers = await req.allHeaders()
+    expect(headers.authorization).toBeUndefined()
+    expect(headers.cookie).toBeUndefined()
+    if (req.method() === 'POST') devices.add(req.postDataJSON().device.deviceId)
+    const result = await api.dispatch({
+      method: req.method(),
+      url: url.pathname + url.search,
+      headers,
+      body: req.postDataBuffer(),
+    })
+    await route.fulfill(result)
+  })
+  await page.goto(origin + '/feedback')
+  await expect(page.getByText('还没有公开建议')).toBeVisible()
+  await page.getByRole('button', { name: '提建议', exact: true }).click()
+  await page.getByLabel('建议标题').fill('希望增加趋势对比')
+  await page.getByLabel('建议内容').fill('支持选择两台战车对比最近一个月的均伤')
+  await page.getByLabel('回复邮箱（选填）').fill('anonymous@example.invalid')
+  await page.getByLabel(/我同意/).check()
+  await page.getByRole('button', { name: '提交建议' }).click()
+  await expect(page).toHaveURL(/feedback\/[a-f0-9]{32}$/)
+  await expect(page.getByText(/已收到你的建议/)).toBeVisible()
+  await expect(page.locator('.square')).not.toContainText('anonymous@example.invalid')
+  expect(mailer.outbox).toHaveLength(2)
+  await page.getByRole('button', { name: '点赞 0' }).click()
+  await page.getByRole('button', { name: '点赞 1' }).click()
+  await expect(page.getByRole('button', { name: '点赞 2' })).toBeVisible()
+  await page.getByLabel('匿名评论').fill('<b>我也想要</b>')
+  await page.getByRole('button', { name: '发布评论' }).click()
+  await expect(page.getByText('<b>我也想要</b>')).toBeVisible()
+  expect(devices.size).toBe(4)
+  const link = mailer.outbox
+    .find((x: { to: string }) => x.to === 'anonymous@example.invalid')
+    .text.match(/https:[^\s]+#confirm=\w+/)[0]
+  await page.goto('about:blank')
+  await page.goto(link)
+  await page.getByRole('button', { name: '确认订阅' }).click()
+  await expect(page.getByText(/已确认订阅/)).toBeVisible()
+  expect(page.url()).not.toContain('#')
+  await page.getByRole('link', { name: '全部建议' }).click()
+  await page.getByRole('button', { name: '最多点赞' }).click()
+  await expect(page.getByText('希望增加趋势对比')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByPlaceholder('搜索建议').fill('不匹配')
+  await expect(page.getByText('没有符合条件的建议')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.getByRole('button', { name: '清除筛选' }).click()
+  await expect(page.getByText('希望增加趋势对比')).toBeVisible()
+})
