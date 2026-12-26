@@ -23,7 +23,8 @@ const filters = [
         </div>
       </dl>
       <h2>下载与安装</h2>
-      <p>v{{ release.version }} 保留原有按钮，改用独立模块加载，不再覆盖 main.html，无需 OpenWG。</p>
+      <p>v{{ release.version }} 按游戏账号记住三项选择，回库和重启后自动恢复。点击重置可清除记录。</p>
+      <p>每天进入普通车库后最多检查一次新版。收到通知时，「立即下载」打开本页，「忽略此版本」只对当前账号和该版本生效。</p>
       <router-link to="/vehicle-filter-changelog">坦克收益筛选更新日志 →</router-link>
       <p>360 国服 PC 端 {{ release.wotVersion }} · 免费 · 无需战绩助手</p>
       <div class="downloads">

@@ -146,6 +146,8 @@ test('坦克收益筛选页在手机和桌面显示实测图与独立下载地�
     const latest = page.locator('.history .latest')
     await expect(latest).toContainText('v' + filter.version)
     await expect(latest).toContainText('Gameface')
+    await expect(latest).toContainText('立即下载')
+    await expect(latest).toContainText('重启游戏后')
     for (const url of [filter.downloadUrl, filter.wbp.downloadUrl])
       await expect(latest.locator('a[href="' + url + '"]')).toBeVisible()
     await expect(page.locator('.history')).toContainText('v0.0.1')
