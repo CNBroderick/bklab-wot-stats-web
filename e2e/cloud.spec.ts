@@ -227,6 +227,18 @@ test('未登录从页脚进入平台状态查看全站汇总，支持失败重�
   await page.locator('footer a[href="/status"]').click()
   const stats = page.getByRole('region', { name: '履迹全站统计' })
   await expect(stats).toContainText('统计刷新失败')
+  const builds = stats.getByRole('region', { name: '软件版本' })
+  const assistant = JSON.parse(readFileSync('src/data/plugin-release.json', 'utf8'))
+  const filter = JSON.parse(readFileSync('src/data/vehicle-filter-release.json', 'utf8'))
+  const web = JSON.parse(readFileSync('package.json', 'utf8'))
+  await expect(builds.locator('strong')).toHaveText(['战绩助手', '坦克收益筛选', 'Web', '离线版'])
+  await expect(builds.locator('a')).toHaveText([assistant, filter, web, web].map(item => 'v' + item.version))
+  const times = builds.locator('time')
+  await expect(times.nth(0)).toHaveAttribute('datetime', assistant.builtAt)
+  await expect(times.nth(1)).toHaveAttribute('datetime', filter.builtAt)
+  const built_at = await times.nth(2).getAttribute('datetime')
+  expect(Date.parse(built_at!)).toBeGreaterThan(0)
+  await expect(times.nth(3)).toHaveAttribute('datetime', built_at!)
   success = true
   await stats.getByText('重试').click()
   await expect(stats.locator('b')).toHaveText(['12', '6', '4', '3,456', '7', '1.8'])
@@ -334,8 +346,8 @@ test('插件更新日志可匿名直达，历史版本仅提供已发布的包',
   const release = JSON.parse(readFileSync('src/data/plugin-release.json', 'utf8'))
   await page.goto('/')
   await page.getByRole('button', { name: '下载与安装' }).click()
-  const link = page.locator('.version-link')
-  await expect(link).toContainText('插件 v' + release.version)
+  const link = page.locator('.plugin-links a[href="/changelog"]')
+  await expect(link).toHaveAccessibleName('战绩助手更新日志 v' + release.version)
   await link.click()
   await expect(page).toHaveURL(/\/changelog$/)
   await page.reload()
@@ -352,7 +364,7 @@ test('插件更新日志可匿名直达，历史版本仅提供已发布的包',
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   }
   await page.goto('/offline.html')
-  await expect(page.locator('.version-link')).toHaveCount(0)
+  await expect(page.locator('.plugin-links a[href="/changelog"]')).toHaveCount(0)
 })
 
 test('旧统计兼容与今日无人参战时的平均场次', async ({ page }) => {

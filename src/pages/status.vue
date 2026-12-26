@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { UsersRound, Swords, Eye } from 'lucide-vue-next'
+import { UsersRound, Swords, Eye, Package } from 'lucide-vue-next'
+import { builds } from '../data/software'
 import { z } from 'zod'
 const count = z.number().int().nonnegative().safe()
 const schema = z.object({
@@ -158,9 +159,44 @@ onUnmounted(() => {
       </div>
       <p>访问量按页面浏览次数统计。访客每小时去重，跨小时重复计入。</p>
     </section>
+    <section class="panel" aria-label="软件版本">
+      <h2><package />软件版本</h2>
+      <p>构建时间为北京时间，点击版本号查看更新日志。</p>
+      <ul class="builds">
+        <li v-for="{ name, path, release } in builds" :key="name">
+          <strong>{{ name }}</strong>
+          <router-link :to="path" :aria-label="name + '更新日志 v' + release.version">
+            v{{ release.version }}
+          </router-link>
+          <time :datetime="release.builtAt">{{ beijing_time(Date.parse(release.builtAt)) }}</time>
+        </li>
+      </ul>
+    </section>
   </section>
 </template>
 <style scoped>
+@reference "@/app/styles/main.css";
+.builds li {
+  @apply grid items-center gap-x-3 py-3 text-sm;
+  grid-template-columns: minmax(8em, 1fr) 6em 1fr;
+  border-top: 1px solid var(--line);
+}
+.builds a {
+  @apply justify-self-start font-semibold hover:underline;
+  color: var(--gold);
+}
+.builds time {
+  @apply text-right whitespace-nowrap;
+  color: var(--mute);
+}
+@media (max-width: 700px) {
+  .builds li {
+    grid-template-columns: 1fr auto;
+  }
+  .builds time {
+    @apply col-span-2 text-left text-xs;
+  }
+}
 .platform {
   font-variant-numeric: tabular-nums;
 }
