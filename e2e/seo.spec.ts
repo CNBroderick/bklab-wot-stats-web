@@ -2,21 +2,29 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 const pages = JSON.parse(readFileSync('src/data/public-pages.json', 'utf8')) as Record<
   string,
-  { title: string; description: string }
+  { title: string; description: string; lastmod: string }
 >
 const release = JSON.parse(readFileSync('src/data/plugin-release.json', 'utf8'))
 
 test('公开页的静态正文、规范链接与 SPA 元数据一致', async ({ page }) => {
   const sitemap = readFileSync('dist/sitemap.xml', 'utf8')
   expect(sitemap.match(/<loc>/g)).toHaveLength(Object.keys(pages).length)
+  expect(sitemap.match(/<lastmod>/g)).toHaveLength(Object.keys(pages).length)
+  const icon = readFileSync('dist/favicon.ico')
+  expect(icon.readUInt16LE(2)).toBe(1)
+  expect(icon.readUInt16LE(4)).toBe(8)
+  expect(readFileSync('dist/offline.html', 'utf8')).toContain('data:image/x-icon;base64,' + icon.toString('base64'))
   expect(readFileSync('dist/robots.txt', 'utf8')).toContain('Sitemap: https://wot.ly.run/sitemap.xml')
   for (const path of ['app', 'offline'])
     expect(readFileSync('dist/' + path + '.html', 'utf8')).toMatch(/name="robots" content="noindex/)
   for (const [route, info] of Object.entries(pages)) {
     const url = 'https://wot.ly.run' + route
-    expect(sitemap).toContain('<loc>' + url + '</loc>')
+    const date = sitemap.split('<loc>' + url + '</loc><lastmod>')[1]?.split('</lastmod>')[0]
+    expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(Date.parse(date)).toBeGreaterThanOrEqual(Date.parse(info.lastmod))
     const html = readFileSync('dist/' + (route === '/' ? 'index' : route.slice(1)) + '.html', 'utf8')
     expect(html).toContain('<h1>')
+    expect(html).toContain('href="/favicon.ico"')
     expect(html).toContain('rel="canonical" href="' + url + '"')
     expect(html).not.toContain('noindex')
     await page.goto(route)

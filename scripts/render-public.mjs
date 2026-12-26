@@ -183,11 +183,29 @@ writeFileSync(
   'dist/robots.txt',
   'User-agent: *\nAllow: /\nDisallow: /_releases/\nSitemap: ' + origin + '/sitemap.xml\n',
 )
+// 正文修改日期由页面元数据维护，发布相关页面还需计入最新版本的日期。
+const release_dates = {
+  '/plugin': entries[0].date,
+  '/changelog': entries[0].date,
+  '/vehicle-filter': filter_entries[0].date,
+  '/vehicle-filter-changelog': filter_entries[0].date,
+  '/web-changelog': web_entries[0].date,
+  '/status': [entries[0].date, filter_entries[0].date, web_entries[0].date].sort().at(-1),
+}
+function sitemap_entry([path, { lastmod }]) {
+  const dates = [lastmod]
+  if (Object.hasOwn(release_dates, path)) dates.push(release_dates[path])
+  for (const date of dates) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date).toISOString().slice(0, 10) !== date)
+      throw Error('Invalid lastmod for ' + path)
+  }
+  return '<url><loc>' + origin + path + '</loc><lastmod>' + dates.sort().at(-1) + '</lastmod></url>'
+}
 writeFileSync(
   'dist/sitemap.xml',
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    Object.keys(pages)
-      .map((path) => '<url><loc>' + origin + path + '</loc></url>')
+    Object.entries(pages)
+      .map(sitemap_entry)
       .join('\n') +
     '\n</urlset>\n',
 )
