@@ -9,6 +9,12 @@ const open = ref(false)
 function close_outside(event: Event) {
   if (!root.value?.contains(event.target as Node)) open.value = false
 }
+function escape_menu(event: KeyboardEvent) {
+  if (open.value) {
+    event.preventDefault()
+    dismiss()
+  }
+}
 function dismiss() {
   if (!open.value) return
   open.value = false
@@ -24,7 +30,7 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div ref="root" class="action-list" @keydown.esc="dismiss">
+  <div ref="root" class="action-list" @keydown.esc="escape_menu">
     <button ref="trigger" type="button" :aria-expanded="open" @click="open = !open">
       <slot name="icon" />{{ label }}<chevron-down class="arrow" />
     </button>

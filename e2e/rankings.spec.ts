@@ -89,6 +89,7 @@ test('环线独立页匿名直达、推测值标注、筛选和空数据', async
     ]},
   }))
   await page.goto('/')
+  await page.getByRole('button', { name: '打开菜单' }).click()
   await page.getByRole('link',{name:'环线推测'}).click()
   await expect(page).toHaveURL(/\/marks$/)
   await expect(page.locator('h1')).toContainText('推测值')

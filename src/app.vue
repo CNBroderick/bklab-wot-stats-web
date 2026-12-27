@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   Search as SearchIcon,
+  Menu as MenuIcon,
+  X,
   Trophy,
   ChartNoAxesCombined,
   ListFilter,
@@ -29,6 +31,7 @@ import {
   Moon,
 } from 'lucide-vue-next'
 import { use_stats } from './app/store'
+import site_brand from './shared/ui/site-brand.vue'
 import armor_art from './shared/ui/armor-art.vue'
 import plugin_install from './shared/ui/plugin-install.vue'
 import { online } from './data/cloud'
@@ -51,6 +54,28 @@ function toggle_theme() {
 apply_theme()
 const store = use_stats(),
   route = useRoute()
+const small_screen = matchMedia('(max-width: 950px)')
+const mobile = ref(small_screen.matches)
+const drawer = ref<HTMLDialogElement>()
+const menu_open = ref(false)
+function open_menu() {
+  drawer.value?.showModal()
+  menu_open.value = true
+}
+function close_menu() {
+  drawer.value?.close()
+  menu_open.value = false
+}
+function viewport_changed() {
+  close_menu()
+  mobile.value = small_screen.matches
+}
+function follow_link(event: MouseEvent) {
+  if ((event.target as Element).closest('a')) close_menu()
+}
+small_screen.addEventListener('change', viewport_changed)
+onUnmounted(() => small_screen.removeEventListener('change', viewport_changed))
+watch(() => route.fullPath, close_menu)
 const folder = ref<HTMLInputElement>(),
   files = ref<HTMLInputElement>(),
   hover = ref(false)
@@ -64,8 +89,8 @@ const links = [
 ] as const
 const plugins = [
   { path: '/plugin', history: '/changelog', label: '履迹 · 战绩助手插件', icon: ChartNoAxesCombined },
-  { path: '/vehicle-filter', history: '/vehicle-filter-changelog', label: '收益筛选插件', icon: ListFilter },
-  { path: '/consumables', history: '/consumables-changelog', label: '给养管理器', icon: Boxes },
+  { path: '/vehicle-filter', history: '/vehicle-filter-changelog', label: '履迹 · 收益筛选插件', icon: ListFilter },
+  { path: '/consumables', history: '/consumables-changelog', label: '履迹 · 给养管理器', icon: Boxes },
 ]
 const current_plugin = computed(() =>
   plugins.find(({ path, history }) => route.path === path || route.path === history),
@@ -119,71 +144,82 @@ function drop(e: DragEvent) {
 </script>
 <template>
   <div class="shell" @dragover.prevent="hover = true" @drop.prevent="drop">
-    <aside>
-      <div class="brand">
-        <svg viewBox="0 0 40 44" width="35" fill="currentColor">
-          <path d="M1 3h38v24L20 42 1 27z" />
-          <path fill="#16191e" d="M7 9h26v6H23v13l10-8v5L20 36 7 25v-5l10 8V15H7z" />
-        </svg>
-        <div>
-          履迹<small>{{ online ? 'WOT STATS' : '离线版' }}</small>
+    <dialog
+      ref="drawer"
+      id="mobile-menu"
+      aria-label="导航菜单"
+      @click.self="close_menu"
+      @close="menu_open = false"
+      @cancel="menu_open = false"
+    />
+    <teleport defer to="#mobile-menu" :disabled="!mobile">
+      <aside @click="follow_link">
+        <div class="brand-row">
+          <component :is="site_brand" />
+          <button v-if="mobile" class="close-menu" type="button" aria-label="关闭菜单" @click="close_menu"><x /></button>
         </div>
-      </div>
-      <nav :class="{ online, welcome }" aria-label="主导航">
-        <h2 v-if="online" class="nav-heading">战绩分析</h2>
-        <router-link v-if="welcome" to="/" :class="{ active: route.path === '/' }"><house />首页</router-link>
-        <template v-for="[path, label, icon] in links" :key="path">
-          <router-link
-            v-if="store.account || path === 'import'"
-            :class="{
-              active:
-                route.path !== '/' && importing
-                  ? path === 'import'
-                  : route.path === '/' + path || (route.params.id && path === 'records'),
-            }"
-            :to="{ path: '/' + path, query: public_page || login ? {} : route.query }"
-            ><component :is="icon" />{{ label }}</router-link
+        <div id="menu-tools" />
+        <nav :class="{ online, welcome }" aria-label="主导航">
+          <h2 v-if="online" class="nav-heading">战绩分析</h2>
+          <router-link v-if="welcome" to="/" :class="{ active: route.path === '/' }"><house />首页</router-link>
+          <template v-for="[path, label, icon] in links" :key="path">
+            <router-link
+              v-if="store.account || path === 'import'"
+              :class="{
+                active:
+                  route.path !== '/' && importing
+                    ? path === 'import'
+                    : route.path === '/' + path || (route.params.id && path === 'records'),
+              }"
+              :to="{ path: '/' + path, query: public_page || login ? {} : route.query }"
+              ><component :is="icon" />{{ label }}</router-link
+            >
+            <span v-else-if="!online" title="请先导入战绩"><component :is="icon" />{{ label }}</span>
+          </template>
+          <router-link v-if="welcome" to="/local-files" :class="{ active: route.path === '/local-files' }"
+            ><book-open />目录说明</router-link
           >
-          <span v-else-if="!online" title="请先导入战绩"><component :is="icon" />{{ label }}</span>
-        </template>
-        <router-link v-if="welcome" to="/local-files" :class="{ active: route.path === '/local-files' }"
-          ><book-open />目录说明</router-link
-        >
-        <template v-if="online">
-          <h2 class="nav-heading">榜单与社区</h2>
-          <router-link to="/rankings" :class="{ active: route.path === '/rankings' }"><trophy />单场榜</router-link>
-          <router-link to="/marks" :class="{ active: route.path === '/marks' }"><target />环线推测</router-link>
-          <router-link to="/feedback" :class="{ active: feedback }"><message-square-plus />建议广场</router-link>
-          <h2 class="nav-heading">插件下载</h2>
-          <router-link
-            v-for="plugin in plugins"
-            :key="plugin.path"
-            :to="plugin.path"
-            :class="{ active: current_plugin?.path === plugin.path }"
-          >
-            <component :is="plugin.icon" />{{ plugin.label }}
-          </router-link>
-        </template>
-      </nav>
-      <div class="side-bottom">
-        <shield-check />{{
-          current_plugin?.label ?? (
-            route.path === '/web-changelog' ? '履迹 · Web 更新日志'
-            : route.path === '/local-files' ? '履迹 · 战绩助手'
-            : feedback
-              ? '公开建议 · 匿名提交'
-              : ['/status', '/marks', '/rankings'].includes(route.path)
-                ? '全站榜单 · 北京时间'
-                : players || login || store.cloud_id
-                  ? '云端战绩'
-                  : '本地处理 · 无需登录'
-          )
-        }}
-      </div>
-    </aside>
+          <template v-if="online">
+            <h2 class="nav-heading">榜单与社区</h2>
+            <router-link to="/rankings" :class="{ active: route.path === '/rankings' }"><trophy />单场榜</router-link>
+            <router-link to="/marks" :class="{ active: route.path === '/marks' }"><target />环线推测</router-link>
+            <router-link to="/feedback" :class="{ active: feedback }"><message-square-plus />建议广场</router-link>
+            <h2 class="nav-heading">插件下载</h2>
+            <router-link
+              v-for="plugin in plugins"
+              :key="plugin.path"
+              :to="plugin.path"
+              :class="{ active: current_plugin?.path === plugin.path }"
+            >
+              <component :is="plugin.icon" />{{ plugin.label }}
+            </router-link>
+          </template>
+        </nav>
+        <div class="side-bottom">
+          <shield-check />{{
+            current_plugin?.label ?? (
+              route.path === '/web-changelog' ? '履迹 · Web 更新日志'
+              : route.path === '/local-files' ? '履迹 · 战绩助手'
+              : feedback
+                ? '公开建议 · 匿名提交'
+                : ['/status', '/marks', '/rankings'].includes(route.path)
+                  ? '全站榜单 · 北京时间'
+                  : players || login || store.cloud_id
+                    ? '云端战绩'
+                    : '本地处理 · 无需登录'
+            )
+          }}
+        </div>
+      </aside>
+    </teleport>
     <main>
       <header>
-        <span><hard-drive /> 坦克世界 <i>/</i> 360 国服</span>
+        <button v-if="mobile" class="open-menu" type="button" aria-controls="mobile-menu" aria-haspopup="dialog"
+          :aria-expanded="menu_open" aria-label="打开菜单" @click="open_menu"><menu-icon /></button>
+        <router-link v-if="mobile" to="/" class="home-brand" aria-label="履迹首页">
+          <component :is="site_brand" />
+        </router-link>
+        <span v-else><hard-drive /> 坦克世界 <i>/</i> 360 国服</span>
         <router-link
           v-if="online && !login"
           class="player-link"
@@ -192,15 +228,17 @@ function drop(e: DragEvent) {
           title="搜索账号"
           ><search-icon /><span>搜索账号</span></router-link
         >
-        <component v-if="online && !login" :is="plugin_install" />
-        <span v-else-if="!online" class="status"><wifi-off /> 离线模式 · UTC+08:00</span>
+        <teleport defer to="#menu-tools" :disabled="!mobile">
+          <component v-if="online && !login" :is="plugin_install" />
+          <span v-else-if="!online" class="status"><wifi-off /> 离线模式 · UTC+08:00</span>
+        </teleport>
         <button
           class="theme-toggle"
-          :class="{ standalone: login }"
+          :class="{ standalone: login || (mobile && !online) }"
           @click="toggle_theme"
           :aria-label="light ? '切换至暗色' : '切换至亮色'"
         >
-          <moon v-if="light" /><sun v-else />{{ light ? '暗色' : '亮色' }}
+          <moon v-if="light" /><sun v-else /><span>{{ light ? '暗色' : '亮色' }}</span>
         </button>
         <router-link v-if="online && !login && !signed_in" class="login-link" :to="login_target">
           <log-in />邮箱登录
@@ -208,24 +246,26 @@ function drop(e: DragEvent) {
         <router-link v-if="players && signed_in && !store.account" class="login-link" to="/overview"
           >我的战绩</router-link
         >
-        <select
-          v-if="!login && store.accounts.length > 1"
-          aria-label="选择账号"
-          :value="store.account?.key"
-          @change="store.switch_to(($event.target as HTMLSelectElement).value)"
-        >
-          <option v-for="a in store.accounts" :key="a.key" :value="a.key">
-            {{ a.key }}
-          </option>
-        </select>
-        <button
-          v-if="store.account && !login"
-          aria-label="清空本次数据"
-          title="清空本次数据"
-          @click="store.clear"
-        >
-          <trash-2 />
-        </button>
+        <teleport defer to="#menu-tools" :disabled="!mobile">
+          <select
+            v-if="!login && store.accounts.length > 1"
+            aria-label="选择账号"
+            :value="store.account?.key"
+            @change="store.switch_to(($event.target as HTMLSelectElement).value); close_menu()"
+          >
+            <option v-for="a in store.accounts" :key="a.key" :value="a.key">
+              {{ a.key }}
+            </option>
+          </select>
+          <button
+            v-if="store.account && !login"
+            aria-label="清空本次数据"
+            title="清空本次数据"
+            @click="store.clear(); close_menu()"
+          >
+            <trash-2 /><span v-if="mobile">清空本次数据</span>
+          </button>
+        </teleport>
       </header>
       <div class="content">
         <router-view

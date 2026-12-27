@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, FolderOpen, Package, ShieldCheck } from 'lucide-vue-next'
+import plugin_download from '../shared/ui/plugin-download.vue'
 import directory_install from '../shared/ui/directory-install.vue'
 import overview from '../assets/guide/guide-overview.png'
 import credits from '../assets/guide/guide-credits.png'
@@ -42,53 +42,26 @@ const shots = [
 ]
 </script>
 <template>
-  <section class="guide">
-    <div class="eyebrow">坦克世界 · 360 国服 PC 端</div>
-    <h1>履迹 · 战绩助手插件</h1>
-    <p>
-      战斗结算后自动保存战绩，可在履迹查看车辆表现、地图胜率和银币收支。默认保存在本机，无需登录。
-    </p>
-    <div class="facts">
-      <b>v{{ release.version }}</b
-      >国服 {{ release.wotVersion }} · Windows · 免费
-      <router-link to="/changelog">历史版本与更新日志 →</router-link>
-    </div>
-    <h2>下载安装 · 退出游戏后任选一种方式</h2>
-    <div class="methods">
-      <section>
-        <h3><folder-open />手动安装 WOTMOD</h3>
-        <p>
-          将下载的文件放进游戏目录下的
-          <code>mods\{{ release.wotVersion }}\</code>，无需解压。更新时移走旧版履迹文件，只保留一个版本。
-        </p>
-        <a :href="release.downloadUrl" download><download />下载 WOTMOD</a>
-        <component :is="directory_install" />
-      </section>
-      <section>
-        <h3><package />偶游盒子安装 WBP</h3>
-        <p>双击下载的 WBP，按盒子提示安装。在「工具 → 增强包管理」确认履迹已启用。无需再安装 WOTMOD。</p>
-        <div class="box-actions">
-          <a href="https://wot.ouj.com/hezi/index.html" target="_blank" rel="noopener noreferrer"><download />下载盒子</a>
-          <a :href="release.wbp.downloadUrl" download><download />下载 WBP 增强包</a>
-        </div>
-      </section>
-    </div>
-    <details>
-      <summary><shield-check />校验安装包 SHA-256</summary>
-      <p>
-        WOTMOD <code>{{ release.sha256 }}</code>
-      </p>
-      <p>
-        WBP <code>{{ release.wbp.sha256 }}</code>
-      </p>
-    </details>
+  <component
+    :is="plugin_download"
+    class="guide"
+    title="履迹 · 战绩助手插件"
+    description="每场战斗结算后自动保存战绩，方便查看车辆表现、地图胜率和银币收支。默认保存在本机，无需登录。"
+    :release="release"
+    history_path="/changelog"
+    remove_note="移走旧版战绩助手"
+  >
+    <template #directory><component :is="directory_install" /></template>
     <h2>查看第一场战绩</h2>
-    <ol class="steps">
+    <ol>
       <li>进入车库，完成一场战斗并等待结算。</li>
       <li>在游戏通知中心找到履迹，点击「打开目录」。</li>
       <li>把账号文件夹拖入<router-link to="/import">本地导入页</router-link>，即可查看战绩。</li>
     </ol>
-    <p>默认目录为 <code>%USERPROFILE%\Documents\坦克世界战绩</code>。如果已迁移文档目录，请以游戏内显示的路径为准。</p>
+    <p>
+      默认目录为
+      <code>%USERPROFILE%\Documents\坦克世界战绩</code>。如果已迁移文档目录，请以游戏内显示的路径为准。
+    </p>
     <router-link to="/local-files">查看本地战绩目录与文件说明 →</router-link>
     <p>需要跨设备查看时，可在游戏内开启云端上报，再从通知中心一键登录。</p>
     <h2>战绩分析示例</h2>
@@ -113,92 +86,10 @@ const shots = [
         <figcaption>{{ shot.caption }} · 点击查看原图</figcaption>
       </figure>
     </section>
-  </section>
+  </component>
 </template>
+
 <style scoped>
-@reference "@/app/styles/main.css";
-.guide {
-  max-width: 960px;
-  margin: auto;
-  line-height: 1.8;
-}
-h1 {
-  font-size: clamp(26px, 3vw, 38px);
-  font-weight: 750;
-}
-h2 {
-  margin: 28px 0 12px;
-  font-size: 19px;
-  font-weight: 650;
-}
-h3 {
-  font-size: 17px;
-  font-weight: 600;
-}
-p {
-  color: var(--mute);
-  margin: 10px 0;
-  overflow-wrap: anywhere;
-}
-a,
-b {
-  color: var(--gold);
-}
-a:hover {
-  text-decoration: underline;
-}
-.facts,
-summary,
-.methods a {
-  @apply flex items-center gap-2 flex-wrap;
-}
-.facts {
-  font-size: 14px;
-  margin-top: 18px;
-  gap: 14px;
-}
-.methods {
-  @apply grid gap-4;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
-}
-.methods section {
-  @apply flex flex-col;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  padding: 22px;
-  border-radius: 14px;
-}
-.box-actions {
-  @apply flex flex-wrap gap-2 mt-auto;
-}
-.methods p {
-  margin: 14px 0 22px;
-}
-.methods a {
-  margin-top: auto;
-  border: 1px solid var(--gold);
-  width: fit-content;
-  border-radius: 8px;
-  padding: 7px 14px;
-  font-weight: 650;
-}
-.methods section:first-child a {
-  color: var(--bg);
-  background: var(--gold);
-}
-details {
-  border-top: 1px solid var(--line);
-  padding: 16px 0;
-  margin-top: 24px;
-  font-size: 14px;
-}
-.steps {
-  @apply list-decimal pl-6 space-y-1;
-}
-.steps li::marker {
-  color: var(--gold);
-  font-weight: 650;
-}
 blockquote {
   background: var(--panel);
   padding: 16px 20px;
@@ -208,15 +99,9 @@ blockquote {
 figure img {
   display: block;
   width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: 12px;
   cursor: zoom-in;
 }
-figcaption {
-  color: var(--mute);
-  font-size: 14px;
-  text-align: center;
-  margin: 8px 0 30px;
+figure {
+  margin-bottom: 28px;
 }
 </style>

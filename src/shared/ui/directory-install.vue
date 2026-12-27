@@ -86,19 +86,43 @@ async function install() {
 }
 </script>
 <template>
-  <div v-if="picker.showDirectoryPicker">
-    <p>也可以选择游戏目录下的 mods 文件夹，由浏览器校验并安装到对应版本目录。</p>
-    <button class="secondary" :disabled="busy" @click="install"><folder-open />选择目录安装</button>
-    <p role="status">{{ message }}</p>
+  <div v-if="picker.showDirectoryPicker" class="picker">
+    <button title="选择游戏的 mods 文件夹，由浏览器校验后安装" :disabled="busy" @click="install">
+      <folder-open />选择目录安装
+    </button>
+    <p v-if="message" role="status">{{ message }}</p>
   </div>
 </template>
 <style scoped>
-p {
-  margin: 12px 0;
-  color: var(--mute);
+@media (max-width: 740px) {
+  .picker {
+    display: contents;
+  }
+  .picker button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .picker p {
+    grid-column: 1 / -1;
+  }
 }
-p[role='status'] {
+button {
+  font-size: 14px;
+  font-weight: 600;
   color: var(--gold);
-  overflow-wrap: anywhere;
+  cursor: pointer;
+  gap: 8px;
+}
+button:hover {
+  text-decoration: underline;
+}
+button svg {
+  width: 16px;
+  height: 16px;
+}
+p {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--mute);
 }
 </style>
