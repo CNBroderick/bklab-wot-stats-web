@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ListFilter, Download, Package, BookOpen, History, MonitorDown } from 'lucide-vue-next'
+import { Boxes, ListFilter, Download, Package, BookOpen, History, MonitorDown } from 'lucide-vue-next'
 import action_list from './action-list.vue'
 import { software } from '../../data/software'
 import release from '../../data/plugin-release.json'
@@ -16,6 +16,7 @@ const { fileName: file_name, downloadUrl: url, wbp } = release
     </div>
     <hr />
     <router-link to="/vehicle-filter"><list-filter />坦克收益筛选</router-link>
+    <router-link to="/consumables"><boxes />履迹给养管理器</router-link>
     <a href="/offline.html" download="wot-stats.html"><monitor-down />下载离线版</a>
     <hr />
     <div role="group" aria-label="更新日志">

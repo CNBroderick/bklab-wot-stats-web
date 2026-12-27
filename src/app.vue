@@ -5,6 +5,7 @@ import {
   Search as SearchIcon,
   Trophy,
   ListFilter,
+  Boxes,
   Target,
   LogIn,
   BookOpen,
@@ -78,7 +79,7 @@ const public_page = computed(
   () =>
     players.value ||
     feedback.value ||
-    (online && ['/vehicle-filter', '/vehicle-filter-changelog', '/web-changelog', '/changelog', '/plugin', '/local-files', '/status', '/marks', '/rankings'].includes(route.path)),
+    (online && ['/consumables', '/consumables-changelog', '/vehicle-filter', '/vehicle-filter-changelog', '/web-changelog', '/changelog', '/plugin', '/local-files', '/status', '/marks', '/rankings'].includes(route.path)),
 )
 const importing = computed(
   () =>
@@ -147,13 +148,16 @@ function drop(e: DragEvent) {
         <router-link v-if="online" to="/vehicle-filter" :class="{ active: ['/vehicle-filter', '/vehicle-filter-changelog'].includes(route.path) }"
           ><list-filter />收益筛选插件</router-link
         >
+        <router-link v-if="online" to="/consumables" :class="{active: route.path.startsWith('/consumables')}"
+          ><boxes />给养管理器</router-link
+        >
         <router-link v-if="online" to="/feedback" :class="{ active: feedback }"
           ><message-square-plus />建议广场</router-link
         >
       </nav>
       <div class="side-bottom">
         <shield-check />{{
-          ['/vehicle-filter', '/vehicle-filter-changelog'].includes(route.path) ? '履迹 · 坦克收益筛选' : route.path === '/web-changelog' ? '履迹 · Web 更新日志' : ['/changelog', '/plugin', '/local-files'].includes(route.path)
+          route.path.startsWith('/consumables') ? '履迹 · 给养管理器' : ['/vehicle-filter', '/vehicle-filter-changelog'].includes(route.path) ? '履迹 · 坦克收益筛选' : route.path === '/web-changelog' ? '履迹 · Web 更新日志' : ['/changelog', '/plugin', '/local-files'].includes(route.path)
             ? '履迹 · 战绩助手'
             : feedback
               ? '公开建议 · 匿名提交'
@@ -264,6 +268,7 @@ function drop(e: DragEvent) {
         <footer v-if="online">
           <div class="footer-links">
             <router-link to="/">履迹首页</router-link>
+            <router-link to="/consumables">履迹给养管理器</router-link>
             <router-link to="/vehicle-filter">坦克收益筛选</router-link>
             <router-link to="/plugin">插件安装指南</router-link>
             <router-link to="/local-files">本地战绩目录</router-link>

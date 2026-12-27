@@ -5,6 +5,7 @@ import ui from '@nuxt/ui/vue-plugin'
 import app from './app.vue'
 import { update_metadata } from './app/seo'
 import local_files from './pages/local-files.vue'
+import consumables_page from './pages/consumables.vue'
 import vehicle_filter from './pages/vehicle-filter.vue'
 import plugin_guide from './pages/plugin-guide.vue'
 import cloud_panel from './pages/cloud-panel.vue'
@@ -41,6 +42,8 @@ const router = createRouter({
           { path: '/rankings', component: rankings },
           { path: '/login', components: { cloud: cloud_panel } },
           { path: '/local-files', component: local_files },
+          { path: '/consumables', component: consumables_page },
+          { path: '/consumables-changelog', component: plugin_history, props: { consumables: true } },
           { path: '/vehicle-filter', component: vehicle_filter },
           { path: '/plugin', component: plugin_guide },
           { path: '/vehicle-filter-changelog', component: plugin_history, props: { vehicle: true } },

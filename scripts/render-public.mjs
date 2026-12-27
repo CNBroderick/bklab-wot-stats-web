@@ -24,7 +24,26 @@ const nav = Object.entries(pages)
 const downloads = link(release.downloadUrl, '下载 WOTMOD') + link(release.wbp.downloadUrl, '下载 WBP 增强包')
 if (filter_entries[0].version !== vehicle_filter.version || filter_entries[0].client !== vehicle_filter.wotVersion)
   throw Error('收益筛选更新日志与安装包不一致')
+const consumables = JSON.parse(read('src/data/consumables-release.json'))
+const supply_entries = JSON.parse(read('src/data/consumables-history.json'))
+if (supply_entries[0].version !== consumables.version || supply_entries[0].client !== consumables.wotVersion)
+  throw Error('给养管理器更新日志与安装包不一致')
 const content = {
+  '/consumables':
+    '<h1>履迹给养管理器</h1><p>' + escape(pages['/consumables'].description) + '</p><p>v' +
+    escape(consumables.version) + ' · 国服 ' + escape(consumables.wotVersion) + '</p>' +
+    link(consumables.downloadUrl, '下载 WOTMOD') + link(consumables.wbp.downloadUrl, '下载 WBP 增强包') +
+    '<p>退出游戏，移走旧包。WOTMOD 放入 mods/' + escape(consumables.wotVersion) +
+    '/，或用偶游盒子安装 WBP，二选一。打开车库给养页，在自动补给右侧进入配置。开启自动购买会消耗银币。</p>' +
+    link('/consumables-changelog', '给养管理器更新日志') + link(consumables.repoUrl, 'GitHub 源码'),
+  '/consumables-changelog':
+    '<h1>履迹给养管理器更新日志</h1>' + link('/consumables','返回给养管理器下载与安装说明') +
+    supply_entries.map(({version,title,date,changes,client}) => {
+      const base = 'https://wot-cdn.ly.run/plugin/consumables/bklab.wot.consumables.lab_' + version
+      return '<h2>v' + escape(version) + ' · ' + escape(title) + '</h2><p>' + escape(date) + ' · 国服 ' +
+        escape(client) + '</p><ul>' + changes.map(text => '<li>' + escape(text) + '</li>').join('') +
+        '</ul>' + link(base + '.wotmod','WOTMOD') + link(base + '_' + client + '.wbp','WBP')
+    }).join(''),
   '/vehicle-filter-changelog':
     '<h1>坦克收益筛选更新日志</h1>' + link('/vehicle-filter', '返回收益筛选与安装说明') +
     filter_entries.map(({ version, title, date, changes, client }) => {
@@ -185,12 +204,14 @@ writeFileSync(
 )
 // 正文修改日期由页面元数据维护，发布相关页面还需计入最新版本的日期。
 const release_dates = {
+  '/consumables': supply_entries[0].date,
+  '/consumables-changelog': supply_entries[0].date,
   '/plugin': entries[0].date,
   '/changelog': entries[0].date,
   '/vehicle-filter': filter_entries[0].date,
   '/vehicle-filter-changelog': filter_entries[0].date,
   '/web-changelog': web_entries[0].date,
-  '/status': [entries[0].date, filter_entries[0].date, web_entries[0].date].sort().at(-1),
+  '/status': [entries[0].date, supply_entries[0].date, filter_entries[0].date, web_entries[0].date].sort().at(-1),
 }
 function sitemap_entry([path, { lastmod }]) {
   const dates = [lastmod]

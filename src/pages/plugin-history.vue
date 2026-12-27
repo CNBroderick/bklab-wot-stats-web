@@ -4,22 +4,29 @@ import { Download, Package, CalendarDays, ExternalLink } from 'lucide-vue-next'
 import plugin_entries from '../data/plugin-history.json'
 import web_entries from '../data/web-history.json'
 
+import consumables_entries from '../data/consumables-history.json'
 import vehicle_entries from '../data/vehicle-filter-history.json'
 
-const props = defineProps<{ web?: boolean; vehicle?: boolean }>()
+const props = defineProps<{ web?: boolean; vehicle?: boolean; consumables?: boolean }>()
 type HistoryEntry = (typeof web_entries)[number] & { client?: string; wbp?: boolean }
-const entries = computed<HistoryEntry[]>(() => props.web ? web_entries : props.vehicle ? vehicle_entries : plugin_entries)
+const entries = computed<HistoryEntry[]>(() => props.consumables ? consumables_entries : props.web ? web_entries : props.vehicle ? vehicle_entries : plugin_entries)
 const releases = 'https://github.com/CNBroderick/bklab-wot-stats-web/releases/tag/v'
 
-const cdn = computed(() => props.vehicle
+const cdn = computed(() => props.consumables
+  ? 'https://wot-cdn.ly.run/plugin/consumables/bklab.wot.consumables.lab_'
+  : props.vehicle
   ? 'https://wot-cdn.ly.run/plugin/vehicle-filter/bklab.wot.vehicle.filter_'
   : 'https://wot-cdn.ly.run/plugin/releases/bklab.wot.stats_')
 </script>
 <template>
   <section class="history">
-    <div class="eyebrow">履迹 · {{ web ? '战绩查询网站' : vehicle ? '车库插件' : '战绩助手' }}</div>
-    <h1>{{ web ? 'Web 更新日志' : vehicle ? '坦克收益筛选更新日志' : '插件更新日志' }}</h1>
+    <div class="eyebrow">履迹 · {{ web ? '战绩查询网站' : (vehicle || consumables) ? '车库插件' : '战绩助手' }}</div>
+    <h1>{{ consumables ? '履迹给养管理器更新日志' : web ? 'Web 更新日志' : vehicle ? '坦克收益筛选更新日志' : '插件更新日志' }}</h1>
     <p v-if="web" class="intro">按发布时间倒序列出网站和离线版的更新。浏览器刷新即可使用已上线的版本。</p>
+    <div v-else-if="consumables" class="intro">
+      <p>退出游戏后移走旧版或测试包，WOTMOD 与 WBP 任选其一。升级保留本机规则与购买设置。</p>
+      <div class="downloads"><router-link to="/consumables">返回给养管理器下载与安装说明</router-link></div>
+    </div>
     <div v-else-if="vehicle" class="intro">
       <p>按游戏版本选择安装包。升级前请退出游戏，移走旧版和实验版，每次只安装一种格式。</p>
       <div class="downloads"><router-link to="/vehicle-filter">返回收益筛选与安装说明</router-link></div>

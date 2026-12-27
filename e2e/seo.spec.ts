@@ -154,3 +154,29 @@ test('坦克收益筛选页在手机和桌面显示实测图与独立下载地�
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   }
 })
+
+test('给养管理器独立页面、两种安装包和更新记录', async ({page}) => {
+  const data = JSON.parse(readFileSync('src/data/consumables-release.json','utf8'))
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({width,height:900})
+    await page.goto('/')
+    const nav = page.locator('nav a[href="/consumables"]')
+    await nav.click()
+    await expect(nav).toHaveClass(/active/)
+    const main = page.locator('.consumables')
+    await expect(main.locator('h1')).toHaveText('履迹给养管理器')
+    await expect(main.locator('img')).toHaveJSProperty('naturalWidth',1000)
+    await main.getByRole('button',{name:'炮弹设置'}).click()
+    await expect(main.locator('img')).toHaveAttribute('src',/guide-consumables-ammo/)
+    await expect(main.locator('img')).toHaveJSProperty('naturalWidth',1000)
+    for (const url of [data.downloadUrl,data.wbp.downloadUrl,data.repoUrl])
+      await expect(main.locator('a[href="'+url+'"]')).toBeVisible()
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await main.locator('a[href="/consumables-changelog"]').click()
+    await expect(nav).toHaveClass(/active/)
+    await expect(page.locator('.history .latest')).toContainText('v'+data.version)
+    for (const url of [data.downloadUrl,data.wbp.downloadUrl])
+      await expect(page.locator('.history .latest a[href="'+url+'"]')).toBeVisible()
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+})
