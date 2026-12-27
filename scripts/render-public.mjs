@@ -39,7 +39,7 @@ const content = {
   '/consumables-changelog':
     '<h1>履迹给养管理器更新日志</h1>' + link('/consumables','返回给养管理器下载与安装说明') +
     supply_entries.map(({version,title,date,changes,client}) => {
-      const base = 'https://wot-cdn.ly.run/plugin/consumables/bklab.wot.consumables.lab_' + version
+      const base = 'https://wot-cdn.ly.run/plugin/consumables/bklab.wot.consumables_' + version
       return '<h2>v' + escape(version) + ' · ' + escape(title) + '</h2><p>' + escape(date) + ' · 国服 ' +
         escape(client) + '</p><ul>' + changes.map(text => '<li>' + escape(text) + '</li>').join('') +
         '</ul>' + link(base + '.wotmod','WOTMOD') + link(base + '_' + client + '.wbp','WBP')

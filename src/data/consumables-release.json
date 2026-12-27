@@ -1,16 +1,16 @@
 {
-  "builtAt": "2026-12-27T07:57:39Z",
-  "downloadUrl": "https://wot-cdn.ly.run/plugin/consumables/bklab.wot.consumables.lab_0.0.1.wotmod",
-  "fileName": "bklab.wot.consumables.lab_0.0.1.wotmod",
+  "builtAt": "2026-12-27T08:05:27Z",
+  "downloadUrl": "https://wot-cdn.ly.run/plugin/consumables/bklab.wot.consumables_0.0.1.wotmod",
+  "fileName": "bklab.wot.consumables_0.0.1.wotmod",
   "repoUrl": "https://github.com/CNBroderick/bklab-wot-stats-consumables",
-  "sha256": "21d86f12f117c0eaa9bd21f4b64cc752d603510c34f66c58b1cf7e457ac6f716",
-  "size": 161229,
+  "sha256": "3469f7bdb57762d0d3a626c04cf6674b4d984fdc7c3dbeef28011efabdae24d5",
+  "size": 161221,
   "version": "0.0.1",
   "wbp": {
-    "downloadUrl": "https://wot-cdn.ly.run/plugin/consumables/bklab.wot.consumables.lab_0.0.1_2.4.2.2.wbp",
-    "fileName": "bklab.wot.consumables.lab_0.0.1_2.4.2.2.wbp",
-    "sha256": "9572f8af123d87abd3571209cf05469a33c7325a0c9c2815ff439e0438e93294",
-    "size": 137104
+    "downloadUrl": "https://wot-cdn.ly.run/plugin/consumables/bklab.wot.consumables_0.0.1_2.4.2.2.wbp",
+    "fileName": "bklab.wot.consumables_0.0.1_2.4.2.2.wbp",
+    "sha256": "54f1cfc24040d4bcb1f10aa5a417fb4ba27f601d8371dbf785c7fdb74090f798",
+    "size": 137088
   },
   "wotVersion": "2.4.2.2"
 }

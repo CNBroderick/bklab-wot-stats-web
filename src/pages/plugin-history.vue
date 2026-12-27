@@ -13,7 +13,7 @@ const entries = computed<HistoryEntry[]>(() => props.consumables ? consumables_e
 const releases = 'https://github.com/CNBroderick/bklab-wot-stats-web/releases/tag/v'
 
 const cdn = computed(() => props.consumables
-  ? 'https://wot-cdn.ly.run/plugin/consumables/bklab.wot.consumables.lab_'
+  ? 'https://wot-cdn.ly.run/plugin/consumables/bklab.wot.consumables_'
   : props.vehicle
   ? 'https://wot-cdn.ly.run/plugin/vehicle-filter/bklab.wot.vehicle.filter_'
   : 'https://wot-cdn.ly.run/plugin/releases/bklab.wot.stats_')
