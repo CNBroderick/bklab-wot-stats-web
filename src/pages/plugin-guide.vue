@@ -8,14 +8,6 @@ import ai_review from '../assets/guide/guide-ai-review.png'
 import release from '../data/plugin-release.json'
 const shots = [
   {
-    src: ai_review,
-    title: '让 AI 找出你的高光战斗',
-    text: '用能读取本地文件的 AI 助手打开账号文件夹，试着这样问它。',
-    caption: 'AI 读取 2,293 场本地战绩后的脱敏结果。最高伤害来自限时活动，另列标准模式纪录。',
-    width: 1500,
-    height: 939,
-  },
-  {
     src: overview,
     title: '最近换了辆车，均伤提高了吗？',
     text: '按战车、日期或地图筛选，比较近期表现与生涯数据。点击趋势图上的日期，可以查看当天的战斗。',
@@ -39,25 +31,32 @@ const shots = [
     width: 1200,
     height: 820,
   },
+  {
+    src: ai_review,
+    title: '让 AI 找出你的高光战斗',
+    text: '用能读取本地文件的 AI 助手打开账号文件夹，试着这样问它。',
+    caption: 'AI 读取 2,293 场本地战绩后的脱敏结果。最高伤害来自限时活动，另列标准模式纪录。',
+    width: 1500,
+    height: 939,
+  },
 ]
 </script>
 <template>
   <section class="guide">
     <div class="eyebrow">坦克世界 · 360 国服 PC 端</div>
-    <h1>履迹 · 战绩助手</h1>
+    <h1>履迹 · 战绩助手插件</h1>
     <p>
-      每场结算后自动保存战绩。按地图看胜率、按战车比较净收益，或让 AI
-      找出你伤害最高的一场。默认仅存本机，无需登录。想跨设备查看，可在游戏内开启云端上报后从通知中心一键登录。
+      战斗结算后自动保存战绩，可在履迹查看车辆表现、地图胜率和银币收支。默认保存在本机，无需登录。
     </p>
     <div class="facts">
       <b>v{{ release.version }}</b
       >国服 {{ release.wotVersion }} · Windows · 免费
       <router-link to="/changelog">历史版本与更新日志 →</router-link>
     </div>
-    <h2>退出游戏后，任选一种方式安装</h2>
+    <h2>下载安装 · 退出游戏后任选一种方式</h2>
     <div class="methods">
       <section>
-        <h3><folder-open />直接安装</h3>
+        <h3><folder-open />手动安装 WOTMOD</h3>
         <p>
           将下载的文件放进游戏目录下的
           <code>mods\{{ release.wotVersion }}\</code>，无需解压。更新时移走旧版履迹文件，只保留一个版本。
@@ -66,7 +65,7 @@ const shots = [
         <component :is="directory_install" />
       </section>
       <section>
-        <h3><package />偶游坦克世界盒子</h3>
+        <h3><package />偶游盒子安装 WBP</h3>
         <p>双击下载的 WBP，按盒子提示安装。在「工具 → 增强包管理」确认履迹已启用。无需再安装 WOTMOD。</p>
         <div class="box-actions">
           <a href="https://wot.ouj.com/hezi/index.html" target="_blank" rel="noopener noreferrer"><download />下载盒子</a>
@@ -74,18 +73,6 @@ const shots = [
         </div>
       </section>
     </div>
-    <h2>如何查看第一场战绩？</h2>
-    <p>
-      进入车库，找到履迹通知并打开数据目录。完成一场战斗并收到结算后，把账号文件夹拖到<router-link
-        to="/import"
-        >本地导入页</router-link
-      >，即可对比车辆均伤、地图胜率和银币净收益。
-    </p>
-    <p>
-      默认目录为
-      <code>%USERPROFILE%\Documents\坦克世界战绩</code>。如果已迁移文档目录，请以游戏内显示的路径为准。
-    </p>
-    <router-link to="/local-files">查看本地战绩目录与文件说明 →</router-link>
     <details>
       <summary><shield-check />校验安装包 SHA-256</summary>
       <p>
@@ -95,8 +82,18 @@ const shots = [
         WBP <code>{{ release.wbp.sha256 }}</code>
       </p>
     </details>
+    <h2>查看第一场战绩</h2>
+    <ol class="steps">
+      <li>进入车库，完成一场战斗并等待结算。</li>
+      <li>在游戏通知中心找到履迹，点击「打开目录」。</li>
+      <li>把账号文件夹拖入<router-link to="/import">本地导入页</router-link>，即可查看战绩。</li>
+    </ol>
+    <p>默认目录为 <code>%USERPROFILE%\Documents\坦克世界战绩</code>。如果已迁移文档目录，请以游戏内显示的路径为准。</p>
+    <router-link to="/local-files">查看本地战绩目录与文件说明 →</router-link>
+    <p>需要跨设备查看时，可在游戏内开启云端上报，再从通知中心一键登录。</p>
+    <h2>战绩分析示例</h2>
     <section v-for="shot in shots" :key="shot.src">
-      <h2>{{ shot.title }}</h2>
+      <h3>{{ shot.title }}</h3>
       <p>{{ shot.text }}</p>
       <template v-if="shot.src === ai_review">
         <blockquote>
@@ -194,6 +191,13 @@ details {
   padding: 16px 0;
   margin-top: 24px;
   font-size: 14px;
+}
+.steps {
+  @apply list-decimal pl-6 space-y-1;
+}
+.steps li::marker {
+  color: var(--gold);
+  font-weight: 650;
 }
 blockquote {
   background: var(--panel);

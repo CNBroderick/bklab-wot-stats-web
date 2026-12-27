@@ -73,7 +73,7 @@ const content = {
       '<h3>' + escape(title) + '</h3>' + paragraphs.map((text) => '<p>' + escape(text) + '</p>').join('')
     ).join('') + '</details>',
   '/plugin':
-    '<h1>履迹 · 战绩助手</h1><p>免费 · Windows · v' +
+    '<h1>履迹 · 战绩助手插件</h1><p>免费 · Windows · v' +
     escape(release.version) +
     ' · 坦克世界 360 国服 ' +
     escape(release.wotVersion) +

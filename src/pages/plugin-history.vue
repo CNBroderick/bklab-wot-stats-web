@@ -31,9 +31,10 @@ const cdn = computed(() => props.consumables
       <p>按游戏版本选择安装包。升级前请退出游戏，移走旧版和实验版，每次只安装一种格式。</p>
       <div class="downloads"><router-link to="/vehicle-filter">返回收益筛选与安装说明</router-link></div>
     </div>
-    <p v-else class="intro">
-      请按游戏版本选择安装包。手动安装选 WOTMOD，使用偶游盒子选 WBP。同一版本只需安装一种。
-    </p>
+    <div v-else class="intro">
+      <p>请按游戏版本选择安装包。手动安装选 WOTMOD，使用偶游盒子选 WBP。同一版本只需安装一种。</p>
+      <div class="downloads"><router-link to="/plugin">返回战绩助手下载与安装说明</router-link></div>
+    </div>
     <article
       v-for="(entry, index) in entries"
       :key="entry.version"

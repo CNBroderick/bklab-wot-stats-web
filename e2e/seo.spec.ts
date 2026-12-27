@@ -48,7 +48,7 @@ test('公开页的静态正文、规范链接与 SPA 元数据一致', async ({ 
 test('安装入口直达图文指南和独立目录说明', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 })
   await page.goto('/')
-  await expect(page.locator('footer a[href="/plugin"]')).toHaveText('插件安装指南')
+  await expect(page.locator('footer a[href="/plugin"]')).toHaveText('履迹 · 战绩助手插件')
   const downloads = page.getByRole('button', { name: '下载与安装' })
   await downloads.click()
   await expect(page.locator('.plugin-links a[href="/plugin"]')).toBeVisible()
@@ -178,5 +178,26 @@ test('给养管理器独立页面、两种安装包和更新记录', async ({pag
     for (const url of [data.downloadUrl,data.wbp.downloadUrl])
       await expect(page.locator('.history .latest a[href="'+url+'"]')).toBeVisible()
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+})
+
+test('战绩助手入口与下载、更新日志相互连通', async ({ page }) => {
+  for (const width of [320, 390, 768, 840, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 768 })
+    await page.goto('/')
+    const nav = page.getByRole('navigation', { name: '主导航' })
+    const assistant = nav.getByRole('link', { name: '履迹 · 战绩助手插件' })
+    await expect(assistant).toHaveAttribute('href', '/plugin')
+    await expect(nav.locator('a').nth(-3)).toHaveText('履迹 · 战绩助手插件')
+    await assistant.click()
+    await expect(page.locator('.guide h1')).toHaveText('履迹 · 战绩助手插件')
+    await expect(assistant).toHaveClass(/active/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    expect(await nav.locator('a').evaluateAll(links => links.every(el => el.scrollWidth <= el.clientWidth))).toBe(true)
+    await page.locator('.guide a[href="/changelog"]').click()
+    await expect(assistant).toHaveClass(/active/)
+    await expect(nav.locator('.active')).toHaveCount(1)
+    await page.locator('.intro a[href="/plugin"]').click()
+    await expect(page).toHaveURL(/\/plugin$/)
   }
 })

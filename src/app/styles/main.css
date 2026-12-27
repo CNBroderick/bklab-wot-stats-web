@@ -526,9 +526,7 @@ td:first-child {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
   }
-  nav.online:not(.welcome) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+
   nav > * {
     padding: 14px 0;
     justify-content: center;
@@ -988,12 +986,17 @@ header:has(.plugin-links) {
 
 .theme-toggle.standalone { margin-left: auto }
 @media (max-width: 950px) {
-  nav.welcome { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  nav.online > * { flex-direction: column; }
+  nav.online .nav-heading { display: none }
+  nav.online > a { flex-direction: column; white-space: nowrap }
+  nav.online.welcome { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  nav.online:not(.welcome) {
+    display: flex;
+    overflow-x: auto;
+  }
+  nav.online:not(.welcome) > a { flex: 1 0 auto; padding-inline: 10px }
 }
-@media (max-width: 640px) {
-  nav.welcome { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  nav.welcome a[href="/vehicle-filter"] { grid-column: span 2; }
+@media (min-width: 840px) and (max-width: 950px) {
+  nav.online.welcome { grid-template-columns: repeat(6, 1fr) 1.65fr 1.2fr 1fr }
 }
 .login-link {
   display: inline-flex;
@@ -1023,7 +1026,24 @@ footer {
 }
 @media (min-width: 951px) {
   aside { overflow-y: auto }
-  nav.online a[href="/rankings"] { margin-top: 20px }
+  aside:has(nav.online) .brand { margin-bottom: 20px }
+  nav.online > a { padding: 10px 11px; gap: 10px !important; font-size: 14px; white-space: nowrap }
+  nav.online .nav-heading {
+    padding: 0 11px;
+    margin: 20px 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mute);
+    letter-spacing: 1px;
+  }
+  nav.online .nav-heading:first-child { margin-top: 0 }
+  nav.online { padding-bottom: 12px }
+}
+@media (min-width: 951px) and (max-height: 790px) {
+  aside:has(nav.online) { padding-block: 14px }
+  aside:has(nav.online) .brand { margin-bottom: 12px }
+  nav.online .nav-heading { margin-top: 10px }
+  nav.online > a { padding-block: 7px; margin-bottom: 2px }
 }
 
 .player-link {
@@ -1040,13 +1060,4 @@ footer {
   .player-link { order: 0; margin-left: 0 }
   .player-link span { display: none }
   header .plugin-links { order: -1 }
-}
-
-@media (max-width: 480px) {
-  nav.online:not(.welcome) {
-    display: flex;
-    overflow-x: auto;
-  }
-  nav.online:not(.welcome) > * { flex: 1 0 50px }
-  nav.online:not(.welcome) a[href="/vehicle-filter"] { flex-basis: 78px }
 }
